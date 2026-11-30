@@ -176,7 +176,7 @@ class PurchaseController extends Controller
             'items.*.item_id'       => ['required','integer','exists:products,id'],
             'items.*.size'          => ['nullable','integer','exists:sizes,id'],
             'items.*.size_unit'     => ['nullable','integer','exists:units,id'],
-            'items.*.grade'         => ['nullable','integer','exists:grades,id'],
+            'items.*.grade'         => ['nullable','integer','exists:grade,id'],
             'items.*.length'        => ['nullable', 'string', 'max:255'],
             'items.*.rate'          => ['nullable', 'numeric', 'min:0'],
             'items.*.qty'           => ['nullable', 'numeric', 'min:0'],

@@ -285,7 +285,7 @@ class LabController extends Controller
 
             ];
         }
-        echo"<pre>";print_r($unloaderData);die;
+        //echo"<pre>";print_r($unloaderData);die;
         return view('lab.index', compact('unloaderData'));
     }
 
