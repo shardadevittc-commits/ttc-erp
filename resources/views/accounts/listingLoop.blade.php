@@ -15,7 +15,7 @@
             - {{ $productName }}
             - {{ $sizeLabel }}
         </td>
-        <td>{{ $item?->grade?->grade_name ?? '-' }}</td>
+        <td>{{ $item?->grade?->grade ?? '-' }}</td>
         <td>{{ $workOrder->heat_no ?: '-' }}</td>
         <td class="text-end">{{ number_format($summary['sent_kg'], 3) }}</td>
         <td class="text-end">{{ number_format($summary['scrap_kg'], 3) }}</td>

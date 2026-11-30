@@ -440,9 +440,23 @@
                         <td>{{ $loop->iteration }}</td>
                         <td>
                             {{ $item?->product?->product_name ?: '-' }}
-                            @if ($item?->size?->size_name || $item?->grade?->grade_name)
-                                <span class="product-subtext">{{ $item?->size?->size_name ?: '' }} {{ $item?->grade?->grade_name ?: '' }}</span>
+                            @if ($item?->size?->size_name || $item?->grade?->grade)
+                                <span class="product-subtext">{{ $item?->size?->size_name ?: '' }} {{ $item?->grade?->grade ?: '' }}</span>
                             @endif
+                            @auth
+                                @foreach ($dispatch->finished_tc_entries ?? [] as $finishedLab)
+                                    @if ($finishedLab->workOrderProcess)
+                                        <span class="product-subtext no-print">
+                                            <a
+                                                href="{{ route('lab.finished.tc', [$finishedLab->id, $finishedLab->workOrderProcess->id]) }}"
+                                                target="_blank"
+                                                rel="noopener noreferrer">
+                                                View Final TC #{{ $finishedLab->id }}
+                                            </a>
+                                        </span>
+                                    @endif
+                                @endforeach
+                            @endauth
                         </td>
                         <td class="text-end">{{ number_format($qtyTons, 3) }}</td>
                         <td class="text-end">{{ number_format($price, 2) }}</td>

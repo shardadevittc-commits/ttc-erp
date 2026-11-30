@@ -180,7 +180,7 @@
                                         <td>{{ $item?->product?->product_name ?: '-' }}</td>
                                         <td>{{ $item?->size?->size_name ?: ($item?->size_unit ?: '-') }}</td>
                                         {{-- <td>{{ $item?->pcs_length_unit ?: '-' }}</td> --}}
-                                        <td>{{ $item?->grade?->grade_name ?: '-' }}</td>
+                                        <td>{{ $item?->grade?->grade ?: '-' }}</td>
                                         <td>{{ $item?->brand?->brand_name ?: '-' }}</td>
                                          <!-- Start PLANNED -->
                                         <td class="text-end">

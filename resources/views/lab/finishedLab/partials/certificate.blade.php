@@ -354,7 +354,7 @@
         <tr>
             <td class="tc-value">{{ $workOrderProcess->heat_no ?? '-' }}</td>
             <td class="tc-value">{{ $workOrderProcess->fs_size ?: ($saleOrderItem->size?->size_name ?? $saleOrderItem->size_unit ?? '-') }}</td>
-            <td class="tc-value">{{ $saleOrderItem->grade?->grade_name ?? '-' }}</td>
+            <td class="tc-value">{{ $grade?->grade ?? '-' }}</td>
             <td class="tc-value">{{ $workOrderProcess->finished_pcs ?? '-' }}</td>
             <td class="tc-value">
                 {{ _rz($finishedLab->finished_material_weight) }} {{ $quantityUnit }}
@@ -381,11 +381,11 @@
                 <th colspan="16">No composition fields configured</th>
             @endforelse
         </tr>
-        @foreach(['MIN' => 'minimum', 'MAX' => 'maximum', 'FINAL' => 'final'] as $label => $key)
+        @foreach(['MIN' => 'minimum', 'MAX' => 'maximum', 'ACT' => 'actual', 'FINAL' => 'final'] as $label => $key)
             <tr>
                 <td class="tc-label">{{ $label }}</td>
                 @forelse($chemicalProperties as $property)
-                    <td>{{ $property[$key] ?? '-' }}</td>
+                    <td>{{ ($property[$key] ?? null) !== null && ($property[$key] ?? '') !== '' ? $property[$key] : '-' }}</td>
                 @empty
                     <td colspan="16">-</td>
                 @endforelse
@@ -405,11 +405,11 @@
                 <th>T.S. (N/MM2)</th><th>Y.S. (N/MM2)</th><th>% ELONGATION</th><th>% RA</th><th>IMPACT VALUE</th>
             @endforelse
         </tr>
-        @foreach(['MIN' => 'minimum', 'MAX' => 'maximum', 'FINAL' => 'final', 'ACT' => 'actual'] as $label => $key)
+        @foreach(['MIN' => 'minimum', 'MAX' => 'maximum', 'GRADE' => 'grade_value', 'ACT' => 'actual', 'FINAL' => 'final'] as $label => $key)
             <tr>
                 <td class="tc-label">{{ $label }}</td>
                 @forelse($mechanicalProperties as $property)
-                    <td>{{ $property[$key] ?? '-' }}</td>
+                    <td>{{ ($property[$key] ?? null) !== null && ($property[$key] ?? '') !== '' ? $property[$key] : '-' }}</td>
                 @empty
                     <td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>
                 @endforelse
@@ -418,7 +418,7 @@
     </table>
 
     <table class="tc-section">
-        <tr><td colspan="10" class="tc-section-title">METALLOGRAPHIC CHARACTERISTICS</td></tr>
+        <tr><td colspan="{{ max(2, $metallographicProperties->count() + 1) }}" class="tc-section-title">METALLOGRAPHIC CHARACTERISTICS</td></tr>
         @if($metallographicProperties->isNotEmpty())
             <tr>
                 <th>SPEC</th>
@@ -426,12 +426,14 @@
                     <th>{{ $property['name'] }}</th>
                 @endforeach
             </tr>
-            <tr>
-                <td class="tc-label">FINAL</td>
-                @foreach($metallographicProperties as $property)
-                    <td>{{ $property['final'] ?? '-' }}</td>
-                @endforeach
-            </tr>
+            @foreach(['ACT' => 'actual', 'FINAL' => 'final'] as $label => $key)
+                <tr>
+                    <td class="tc-label">{{ $label }}</td>
+                    @foreach($metallographicProperties as $property)
+                        <td>{{ ($property[$key] ?? null) !== null && ($property[$key] ?? '') !== '' ? $property[$key] : '-' }}</td>
+                    @endforeach
+                </tr>
+            @endforeach
         @else
             <tr>
                 <th>GRAIN SIZE</th><th>DECARB (MM)</th><th colspan="2">A (THIN / THICK)</th>
@@ -444,18 +446,22 @@
     </table>
 
     <table class="tc-section">
-        <tr><td colspan="{{ max(2, $ndtProperties->count()) }}" class="tc-section-title">NON DESTRUCTIVE TESTING</td></tr>
+        <tr><td colspan="{{ max(2, $ndtProperties->count() + 1) }}" class="tc-section-title">NON DESTRUCTIVE TESTING</td></tr>
         @if($ndtProperties->isNotEmpty())
             <tr>
+                <th>SPEC</th>
                 @foreach($ndtProperties as $property)
                     <th>{{ $property['name'] }}</th>
                 @endforeach
             </tr>
-            <tr>
-                @foreach($ndtProperties as $property)
-                    <td>{{ $property['final'] ?? '-' }}</td>
-                @endforeach
-            </tr>
+            @foreach(['ACT' => 'actual', 'FINAL' => 'final'] as $label => $key)
+                <tr>
+                    <td class="tc-label">{{ $label }}</td>
+                    @foreach($ndtProperties as $property)
+                        <td>{{ ($property[$key] ?? null) !== null && ($property[$key] ?? '') !== '' ? $property[$key] : '-' }}</td>
+                    @endforeach
+                </tr>
+            @endforeach
         @else
             <tr><th>MACRO</th><th>SPARK TEST</th><th>ULTRASONIC TEST</th><th>ANTI MIX UP TEST</th><th>COLOR CODE</th></tr>
             <tr>
@@ -470,22 +476,22 @@
 
     <table class="tc-section">
         <tr>
-            <td colspan="3" class="tc-section-title">GAS CONTENT</td>
+            <td colspan="4" class="tc-section-title">GAS CONTENT</td>
             <td class="tc-section-title">MICRO STRUCTURE</td>
             <td class="tc-section-title">HARDNESS</td>
         </tr>
         <tr>
-            <th>GAS</th><th>REQ.</th><th>FINAL</th>
+            <th>GAS</th><th>REQ.</th><th>ACT</th><th>FINAL</th>
             <td rowspan="4" class="tc-center">
                 @if($metallographicProperties->isNotEmpty())
                     @foreach($metallographicProperties as $property)
-                        <div>{{ $property['name'] }}: {{ $property['final'] ?? '-' }}</div>
+                        <div>{{ $property['name'] }}: {{ ($property['final'] ?? null) !== null && ($property['final'] ?? '') !== '' ? $property['final'] : '-' }}</div>
                     @endforeach
                 @else
                     {{ $staticCertificateValues['microstructure'] }}
                 @endif
             </td>
-            <td rowspan="4" class="tc-center">{{ $staticCertificateValues['hardness'] }}</td>
+            <td rowspan="4" class="tc-center">{{ filled($staticCertificateValues['hardness']) ? $staticCertificateValues['hardness'] : '-' }}</td>
         </tr>
         @foreach(['H2' => 'hydrogen', 'O2' => 'oxygen', 'N2' => 'nitrogen'] as $gas => $needle)
             @php
@@ -493,8 +499,9 @@
             @endphp
             <tr>
                 <td>{{ $gas }}</td>
-                <td>{{ $gasProperty['minimum'] ?? '-' }}</td>
-                <td>{{ $gasProperty['final'] ?? '-' }}</td>
+                <td>{{ ($gasProperty['minimum'] ?? null) !== null && ($gasProperty['minimum'] ?? '') !== '' ? $gasProperty['minimum'] : '-' }}</td>
+                <td>{{ ($gasProperty['actual'] ?? null) !== null && ($gasProperty['actual'] ?? '') !== '' ? $gasProperty['actual'] : '-' }}</td>
+                <td>{{ ($gasProperty['final'] ?? null) !== null && ($gasProperty['final'] ?? '') !== '' ? $gasProperty['final'] : '-' }}</td>
             </tr>
         @endforeach
     </table>

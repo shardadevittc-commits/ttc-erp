@@ -1103,7 +1103,8 @@ function renderDynamicGradeSections(item) {
             fields: [
                 ['spark_test', 'Spark Test'],
                 ['ultrasonic_test', 'Ultrasonic Test'],
-                ['anti_mixup_test', 'Anti Mix Up Test']
+                ['anti_mixup_test', 'Anti Mix Up Test'],
+                ['color_code', 'Color Code']
             ]
         }
     ];
