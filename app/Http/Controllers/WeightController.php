@@ -985,7 +985,7 @@ class WeightController extends Controller
                         )
 
                         ->leftJoin(
-                            'grades as g',
+                            'grade as g',
                             'poitem_receiving.grade_id',
                             '=',
                             'g.id'

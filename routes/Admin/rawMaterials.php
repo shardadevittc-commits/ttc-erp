@@ -3,9 +3,9 @@
 use App\Http\Controllers\Admin\PurchaseController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/raw-materials', [PurchaseController::class, 'indexRM'])->name('rawMaterials');
+Route::get('/', [PurchaseController::class, 'indexRM'])->name('rawMaterials');
 
-Route::get('/raw-materials/{id}/print', [PurchaseController::class, 'printRM'])->whereNumber('id')->name('rawMaterials.print');
+Route::get('//{id}/print', [PurchaseController::class, 'printRM'])->whereNumber('id')->name('rawMaterials.print');
 
 // Route::get('/finished-materials', [PurchaseController::class, 'indexFM'])->name('finishedMaterials');
 

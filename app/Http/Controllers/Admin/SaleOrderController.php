@@ -116,7 +116,7 @@ class SaleOrderController extends Controller
             'items.*.id' => ['nullable', 'integer'],
             'items.*.product_id' => ['required', 'integer', Rule::exists('products', 'id')->whereNull('deleted_at')],
             'items.*.size_unit' => ['nullable', 'string', 'required_without:items.*.size_id'],
-            'items.*.grade_id' => ['required', 'integer', Rule::exists('grades', 'id')->whereNull('deleted_at')],
+            'items.*.grade_id' => ['required', 'integer', Rule::exists('grade', 'id')->whereNull('deleted_at')],
             'items.*.brand_id' => ['nullable', 'integer', Rule::exists('brands', 'id')->whereNull('deleted_at')],
             'items.*.size_id' => ['nullable', 'integer', 'required_without:items.*.size_unit', Rule::exists('sizes', 'id')->whereNull('deleted_at')],
             'items.*.sale_item_prices' => ['required', 'numeric', 'min:0'],
