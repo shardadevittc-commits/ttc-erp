@@ -20,93 +20,6 @@ use Illuminate\Validation\ValidationException;
 
 class LabController extends Controller
 {
-    /*public function index(Request $request)
-    {
-        $unloadWeights = UnloadWeight::all();
-        //echo"<pre>";print_r($unloadWeights->toArray());die;
-        $unloaderData = [];
-
-        foreach ($unloadWeights as $unloadWeight) {
-
-            $vehicleId = $unloadWeight->vehicle_id;
-            $customerId = $unloadWeight->cust_id;
-            $poItemId = $unloadWeight->purchase_order_item_id;
-
-            $weighRecord = Weight::where('vehicle_id', $vehicleId)->where('cust_id', $customerId)->first();
-
-            $labTest = PurchaseOrderitemReceiving::where('vehical_id',$vehicleId)->where('customer_id', $customerId)
-                    ->where('purchase_order_item_id', $poItemId)
-                    ->where('lab_test', '1')->first();
-
-            if (!$labTest) { continue; }
-
-            $item = PurchaseOrderItem::find($poItemId);
-
-            if (!$item) { continue; }
-
-            $workorder = DB::table('work_orders_and_process')->where('po_item_id', $poItemId)->first();
-
-            $sizeName = Size::where('id', $item->size_id)->value('size_name');
-
-            $grade = Grade::find($item->grade_id);
-
-            $customerName = Customer::where('id', $item->cust_id)->value('company_name');
-
-            $productionId = $workorder->id ?? null;
-
-            $savedResults = LabResult::where('purchase_order_item_id', $item->id)->get()->keyBy('property_id');
-            pr($savedResults);die;
-            $gradeReactions = GradeReaction::with(['property.gradeCategory','category'])->where('grade_id', $item->grade_id)->get();
-
-            $gradeProperties = $gradeReactions->map(
-                function ($reaction) use ($savedResults) {
-                    $property = $reaction->property;
-                    $saved = $savedResults->get($reaction->property_id);
-                    return [
-                        'category_id'   => $reaction->grade_category_id ?? $property?->category_id,
-                        'category_name' => $reaction->category?->name ?? $property?->gradeCategory?->name ?? 'Other',
-                        'property_id'   => $reaction->property_id,'property_name' => $property?->name ?? '-',
-                        'unit'          => $property?->unit ?? '',
-                        'min_value'     => $reaction->min_value,
-                        'max_value'     => $reaction->max_value,
-                        'actual_value'  => $saved?->actual_value,
-                        'final_value'   => $saved?->final_value,
-                    ];
-                }
-            )->values()->all();
-
-            $unloaderData[] = [
-                'unload_weight_id'          => $unloadWeight->id,
-                'vehicle_id'                => $vehicleId,
-                'weight_id'                 => $weighRecord?->id,
-                'customer_id'               => $item->cust_id,
-                'cust_id'                   => $item->cust_id,
-                'customer_name'             => $customerName ?? '-',
-                'purchase_order_item_id'    => $item->id,
-                'production_id'             => $productionId,
-                'po_item_qty'               => $item->qty ?? 0,
-                'received_qty'              => $unloadWeight->received_qty ?? 0,
-                'production_used_qty'       => $workorder->material_send_for_work ?? 'null',
-                'order_price'               => $item->rate ?? 0,
-                'received_price'            => $unloadWeight->received_price ?? 0,
-                'size_id'                   => $item->size_id,
-                'size_name'                 => $sizeName ?? '-',
-                'grade_id'                  => $item->grade_id,
-                'grade_name'                => $grade?->grade_name ?? '-',
-                'furnance_heat_no'          => $labTest?->furnance_heat_no,
-                'genrated_heat_no'          => $labTest?->genrated_heat_no,
-                'lab_test'                  => $labTest?->lab_test,
-                'item_remarks'              => $item->remarks,
-                'formlist'                  => $weighRecord?->formlist,
-                'grade_reactions'           => $gradeProperties,
-                'created_at'                => $unloadWeight->created_at,
-                'updated_at'                => $unloadWeight->updated_at,
-                'formlist'                  => $unloadWeight->formlist,
-            ];
-        }
-        //pr($unloaderData);die;
-        return view('lab.index', compact('unloaderData'));
-    }*/
 
     public function index(Request $request)
     {
@@ -210,7 +123,7 @@ class LabController extends Controller
 
             $propertyValues = [];
 
-            foreach ($savedResults as $saved) {
+           foreach ($savedResults as $saved) {
 
                 $actualValues = $saved->actual_value;
 
@@ -227,14 +140,6 @@ class LabController extends Controller
                     if (!is_array($actual)) {
                         continue;
                     }
-
-                    /*
-                    * New format:
-                    * [
-                    *   'property_key' => 'cval',
-                    *   'value' => 0.20
-                    * ]
-                    */
 
                     $propertyKey = $actual['property_key'] ?? null;
 
@@ -356,7 +261,7 @@ class LabController extends Controller
                 'grade_id' => $item->grade_id,
 
                 // New grade table column is grade, not grade_name.
-                'grade_name' => $grade?->grade ?? '-',
+                'grade_name' => $grade?->grade_name ?? '-',
 
                 'grade_description' => $grade?->gradedesc ?? '-',
 
@@ -380,10 +285,10 @@ class LabController extends Controller
 
             ];
         }
-        //echo"<pre>";print_r($unloaderData);die;
+        echo"<pre>";print_r($unloaderData);die;
         return view('lab.index', compact('unloaderData'));
     }
-    
+
     public function finishedLab(LabResult $labResult)
     {
         abort_unless($labResult->parent_id === null, 404);
@@ -1127,7 +1032,7 @@ class LabController extends Controller
                 'min:1',
                 'exists:purchase_order_items,id'
             ],
-            'values' => ['required', 'array', 'min:1'],
+            'values' => ['nullable', 'array', 'min:1'],
 
             'values.*.property_key' => ['required', 'string', 'distinct'],
             'values.*.actual_value' => ['required', 'string', 'max:255'],
