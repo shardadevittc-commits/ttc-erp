@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\DispatchMaterial;
 use App\Models\SaleOrderItem;
 use App\Models\Customer;
+use App\Models\LabResult;
 use Illuminate\Support\Facades\DB;
 use App\Models\GateAndGaadi;
 use App\Models\Invoice;
@@ -111,7 +112,7 @@ class AccountController extends Controller
                 ->join('sale_orders as so', 'so.id', '=', 'dm.sale_order_id')
                 ->join('sale_order_items as soi', 'soi.id', '=', 'dm.sale_order_item_id')
                 ->leftJoin('products as product', 'product.id', '=', 'soi.product_id')
-                ->leftJoin('grades as grade', 'grade.id', '=', 'soi.grade_id')
+                ->leftJoin('grade as grade', 'grade.id', '=', 'soi.grade_id')
                 ->leftJoin('brands as brand', 'brand.id', '=', 'soi.brand_id')
                 ->leftJoin('sizes as size', 'size.id', '=', 'soi.size_id')
                 ->whereIn('dm.gate_id', $gateIds)
@@ -130,7 +131,7 @@ class AccountController extends Controller
                     'customer.company_name',
                     'so.customer_po_no',
                     'product.product_name',
-                    'grade.grade_name',
+                    'grade.grade as grade_name',
                     'brand.brand_name',
                     'size.size_name',
                     'soi.size_unit',
@@ -197,6 +198,33 @@ class AccountController extends Controller
             'dispatchMaterials.saleOrderItem.grade',
             'dispatchMaterials.saleOrderItem.brand',
         ]);
+
+        $saleOrderItemIds = $gate->dispatchMaterials
+            ->pluck('sale_order_item_id')
+            ->filter()
+            ->unique()
+            ->values();
+        $finishedLabsBySaleOrderItem = LabResult::query()
+            ->with('workOrderProcess')
+            ->whereIn('saleorder_item_id', $saleOrderItemIds)
+            ->whereNotNull('parent_id')
+            ->get()
+            ->filter(function (LabResult $finishedLab) {
+                $process = $finishedLab->workOrderProcess;
+
+                return $process
+                    && $process->status === 'completed'
+                    && (int) $process->sale_order_item_id === (int) $finishedLab->saleorder_item_id
+                    && (int) $process->po_item_id === (int) $finishedLab->purchase_order_item_id;
+            })
+            ->groupBy('saleorder_item_id');
+
+        foreach ($gate->dispatchMaterials as $dispatch) {
+            $dispatch->setAttribute(
+                'finished_tc_entries',
+                $finishedLabsBySaleOrderItem->get($dispatch->sale_order_item_id, collect())
+            );
+        }
 
         return response()->view('accounts.invoiceBill', [
             'invoice' => $invoice,

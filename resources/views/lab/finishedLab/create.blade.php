@@ -50,7 +50,7 @@
             <div class="col-md-3"><strong>Material Sent:</strong> {{ number_format((float) $workOrderProcess->material_send_for_work, 3) }} {{ $materialUnit }}</div>
             <div class="col-md-3"><strong>Total Received:</strong> {{ number_format($receivedQty, 3) }} {{ $receivedUnit }}</div>
             <div class="col-md-3"><strong>Customer:</strong> {{ $purchaseOrderItem->customer?->company_name ?? '-' }}</div>
-            <div class="col-md-3"><strong>Grade:</strong> {{ $purchaseOrderItem->grade?->grade_name ?? '-' }}</div>
+            <div class="col-md-3"><strong>Grade:</strong> {{ $purchaseOrderItem->grade?->grade ?? '-' }}</div>
             <div class="col-md-3"><strong>Finished Material Weight:</strong> {{ number_format((float) $workOrderProcess->material_send_for_work, 3) }} {{ $materialUnit }}</div>
         </div>
     </div>
@@ -63,7 +63,7 @@
     @csrf
 
     @php
-        $propertyGroups = collect($properties)->unique('property_id')->groupBy('category_id');
+        $propertyGroups = collect($properties)->unique('property_key')->groupBy('category_name');
         $fieldIndex = 0;
     @endphp
 
@@ -105,12 +105,11 @@
                                     <span class="p-1">
                                         <input
                                             type="hidden"
-                                            name="values[{{ $fieldIndex }}][property_id]"
-                                            value="{{ $property['property_id'] }}">
+                                            name="values[{{ $fieldIndex }}][property_key]"
+                                            value="{{ $property['property_key'] }}">
                                         <input
-                                            type="number"
-                                            step="any"
-                                            min="0"
+                                            type="{{ $property['numeric'] ? 'number' : 'text' }}"
+                                            @if($property['numeric']) step="any" min="0" @endif
                                             class="lab-actual-input lab-final-input"
                                             name="values[{{ $fieldIndex }}][final_value]"
                                             value="{{ old('values.' . $fieldIndex . '.final_value') }}"

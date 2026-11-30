@@ -15,6 +15,7 @@ class Grade extends Model
 {
     use SoftDeletes;
 
+    protected $table = 'grade';
 
     protected $primaryKey = 'id';
 

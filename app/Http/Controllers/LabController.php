@@ -114,123 +114,7 @@ class LabController extends Controller
 
         $unloaderData = [];
 
-        /*
-        |--------------------------------------------------------------------------
-        | New Grade Table Field Mapping
-        |--------------------------------------------------------------------------
-        | property_key => [property name, min column, max column, unit]
-        |--------------------------------------------------------------------------
-        */
-
-        $gradePropertyMap = [
-
-            // Chemical Composition
-            'cval'  => ['C',  'cval_min',  'cval_max',  '%'],
-            'pval'  => ['P',  'pval_min',  'pval_max',  '%'],
-            'cuval' => ['Cu', 'cuval_min', 'cuval_max', '%'],
-            'wval'  => ['W',  'wval_min',  'wval_max',  '%'],
-            'mnval' => ['Mn', 'mnval_min', 'mnval_max', '%'],
-            'alval' => ['Al', 'alval_min', 'alval_max', '%'],
-            'nival' => ['Ni', 'nival_min', 'nival_max', '%'],
-            'bval'  => ['B',  'bval_min',  'bval_max',  '%'],
-            'sival' => ['Si', 'sival_min', 'sival_max', '%'],
-            'crval' => ['Cr', 'crval_min', 'crval_max', '%'],
-            'vval'  => ['V',  'vval_min',  'vval_max',  '%'],
-            'znval' => ['Zn', 'znval_min', 'znval_max', '%'],
-            'sval'  => ['S',  'sval_min',  'sval_max',  '%'],
-            'moval' => ['Mo', 'moval_min', 'moval_max', '%'],
-            'tival' => ['Ti', 'tival_min', 'tival_max', '%'],
-            'feval' => ['Fe', 'feval_min', 'feval_max', '%'],
-
-            // Mechanical Properties
-            'ts' => ['T.S', 'ts_min', 'ts_max', ''],
-            'ys' => ['Y.S', 'ys_min', 'ys_max', ''],
-            'el' => ['EL', 'el_min', 'el_max', '%'],
-            'hardness' => ['Hardness', 'hns_min', 'hns_max', ''],
-
-            // Metallographic Characteristics
-            'a_thick' => ['A Thick', 'a_thick', null, ''],
-            'a_thin' => ['A Thin', 'a_thin', null, ''],
-            'b_thick' => ['B Thick', 'b_thick', null, ''],
-            'b_thin' => ['B Thin', 'b_thin', null, ''],
-            'c_thick' => ['C Thick', 'c_thick', null, ''],
-            'c_thin' => ['C Thin', 'c_thin', null, ''],
-            'd_thick' => ['D Thick', 'd_thick', null, ''],
-            'd_thin' => ['D Thin', 'd_thin', null, ''],
-            'decarb' => ['Decarb', 'decarb', null, ''],
-            'grain_size' => ['Grain Size', 'grain_size', null, ''],
-            'micro_structure' => ['Micro Structure', 'micro_structure', null, ''],
-
-            // Gas Content
-            'h2' => ['H2', 'h2', null, ''],
-            'o2' => ['O2', 'o2', null, ''],
-            'n2' => ['N2', 'n2', null, ''],
-
-            // Macro and Step Down
-            'macro_test' => ['Macro', 'macro_test', null, ''],
-            'step_down_test' => ['Step Down Test', 'step_down_test', null, ''],
-
-            // Non Destructive Testing
-            'spark_test' => ['Spark Test', 'spark_test', null, ''],
-            'ultrasonic_test' => ['Ultrasonic Test', 'ultrasonic_test', null, ''],
-            'anti_mixup_test' => ['Anti Mix Up Test', 'anti_mixup_test', null, ''],
-            'color_code' => ['Color Code', 'color_code', null, ''],
-        ];
-
-        /*
-        |--------------------------------------------------------------------------
-        | Category Mapping
-        |--------------------------------------------------------------------------
-        */
-
-        $categoryMap = [
-
-            'cval' => 'Chemical Composition',
-            'pval' => 'Chemical Composition',
-            'cuval' => 'Chemical Composition',
-            'wval' => 'Chemical Composition',
-            'mnval' => 'Chemical Composition',
-            'alval' => 'Chemical Composition',
-            'nival' => 'Chemical Composition',
-            'bval' => 'Chemical Composition',
-            'sival' => 'Chemical Composition',
-            'crval' => 'Chemical Composition',
-            'vval' => 'Chemical Composition',
-            'znval' => 'Chemical Composition',
-            'sval' => 'Chemical Composition',
-            'moval' => 'Chemical Composition',
-            'tival' => 'Chemical Composition',
-            'feval' => 'Chemical Composition',
-
-            'ts' => 'Mechanical Properties',
-            'ys' => 'Mechanical Properties',
-            'el' => 'Mechanical Properties',
-            'hardness' => 'Mechanical Properties',
-
-            'a_thick' => 'Metallographic Characteristics',
-            'a_thin' => 'Metallographic Characteristics',
-            'b_thick' => 'Metallographic Characteristics',
-            'b_thin' => 'Metallographic Characteristics',
-            'c_thick' => 'Metallographic Characteristics',
-            'c_thin' => 'Metallographic Characteristics',
-            'd_thick' => 'Metallographic Characteristics',
-            'd_thin' => 'Metallographic Characteristics',
-            'decarb' => 'Metallographic Characteristics',
-            'grain_size' => 'Metallographic Characteristics',
-            'micro_structure' => 'Metallographic Characteristics',
-
-            'h2' => 'Gas Content',
-            'o2' => 'Gas Content',
-            'n2' => 'Gas Content',
-
-            'macro_test' => 'Macro and Step Down',
-            'step_down_test' => 'Macro and Step Down',
-
-            'spark_test' => 'Non Destructive Testing',
-            'ultrasonic_test' => 'Non Destructive Testing',
-            'anti_mixup_test' => 'Non Destructive Testing',
-            'color_code' => 'Non Destructive Testing',
-        ];
+        $gradePropertyMap = $this->gradePropertyDefinitions();
 
         foreach ($unloadWeights as $unloadWeight) {
 
@@ -297,12 +181,11 @@ class LabController extends Controller
 
             /*
             |--------------------------------------------------------------------------
-            | NEW GRADE TABLE
+            | Grade table fields
             |--------------------------------------------------------------------------
-            | Primary key is gid, not id.
             */
 
-            $grade = DB::table('grade')->where('id', $item->grade_id)->first();
+            $grade = Grade::find($item->grade_id);
 
             $customerName = Customer::where('id', $item->cust_id)
                 ->value('company_name');
@@ -358,7 +241,7 @@ class LabController extends Controller
                     if ($propertyKey) {
 
                         $propertyValues[$propertyKey]['actual_value'] =
-                            $actual['value'] ?? null;
+                            $actual['actual_value'] ?? $actual['value'] ?? null;
                     }
                 }
             }
@@ -373,7 +256,10 @@ class LabController extends Controller
 
             foreach ($gradePropertyMap as $key => $mapping) {
 
-                [$propertyName, $minColumn, $maxColumn, $unit] = $mapping;
+                $propertyName = $mapping['name'];
+                $minColumn = $mapping['min'];
+                $maxColumn = $mapping['max'];
+                $unit = $mapping['unit'];
 
                 $minValue = ($grade && $minColumn)
                     ? ($grade->{$minColumn} ?? null)
@@ -383,8 +269,8 @@ class LabController extends Controller
                     ? ($grade->{$maxColumn} ?? null)
                     : null;
 
-                if (!$maxColumn && $grade && $minColumn) {
-                    $minValue = $grade->{$minColumn} ?? null;
+                if ($grade && $minValue === null && !empty($mapping['fallback'])) {
+                    $minValue = $grade->{$mapping['fallback']} ?? null;
                 }
 
                 $saved = $propertyValues[$key] ?? [];
@@ -395,7 +281,7 @@ class LabController extends Controller
                 |--------------------------------------------------------------------------
                 */
 
-                if ($unit === 'yes_no') {
+                if ($unit === 'yes_no' && $minValue !== null) {
 
                     $minValue = (string) $minValue === '1'
                         ? 'Yes'
@@ -406,7 +292,7 @@ class LabController extends Controller
 
                 $gradeProperties[] = [
 
-                    'category_name' => $categoryMap[$key] ?? 'Other',
+                    'category_name' => $mapping['category'],
 
                     'property_key' => $key,
 
@@ -453,11 +339,11 @@ class LabController extends Controller
 
                 'received_qty' => $unloadWeight->received_qty ?? 0,
 
-                'total_received_qty' => $totalReceivedQty,
+                'total_received_qty' => $totalReceivedQty ?? 0,
 
                 'production_used_qty' => $workorder->material_send_for_work ?? null,
 
-                'total_production_sent_qty' => $totalProductionSentQty,
+                // 'total_production_sent_qty' => $totalProductionSentQty,
 
                 'order_price' => $item->rate ?? 0,
 
@@ -508,6 +394,11 @@ class LabController extends Controller
             'size',
             'receivings',
         ])->findOrFail($labResult->purchase_order_item_id);
+        abort_unless(
+            (int) $labResult->grade_id === (int) $purchaseOrderItem->grade_id
+            && Grade::find($labResult->grade_id),
+            404
+        );
 
         $processes = WorkOrderProcess::with([
             'saleOrderItem.product',
@@ -626,6 +517,11 @@ class LabController extends Controller
         $workOrderProcess->loadMissing('saleOrderItem.product');
         $purchaseOrderItem = PurchaseOrderItem::with(['customer', 'grade', 'size'])
             ->findOrFail($labResult->purchase_order_item_id);
+        abort_unless(
+            (int) $labResult->grade_id === (int) $purchaseOrderItem->grade_id
+            && Grade::find($labResult->grade_id),
+            404
+        );
 
         return view('lab.finishedLab.create', [
             'initialLab' => $labResult,
@@ -656,8 +552,8 @@ class LabController extends Controller
     ) {
         $validated = $request->validate([
             'values' => ['required', 'array', 'min:1'],
-            'values.*.property_id' => ['required', 'integer', 'min:1'],
-            'values.*.final_value' => ['nullable', 'numeric', 'min:0'],
+            'values.*.property_key' => ['required', 'string', 'distinct'],
+            'values.*.final_value' => ['required', 'string', 'max:255'],
         ]);
 
         DB::transaction(function () use (
@@ -682,6 +578,7 @@ class LabController extends Controller
             if (
                 $initialLab->parent_id !== null
                 || (int) $initialLab->purchase_order_item_id !== (int) $purchaseOrderItem->id
+                || (int) $initialLab->grade_id !== (int) $purchaseOrderItem->grade_id
                 || (int) $process->po_item_id !== (int) $purchaseOrderItem->id
             ) {
                 throw ValidationException::withMessages([
@@ -709,6 +606,7 @@ class LabController extends Controller
 
             if (
                 (int) $process->grade_id !== (int) $initialLab->grade_id
+                || (int) $process->grade_id !== (int) $purchaseOrderItem->grade_id
                 || !$this->isInitialLabComplete($initialLab)
             ) {
                 throw ValidationException::withMessages([
@@ -724,51 +622,29 @@ class LabController extends Controller
                 ]);
             }
 
-            $gradeReactions = GradeReaction::where('grade_id', $initialLab->grade_id)
-                ->orderBy('id')
-                ->get();
-            $expectedPropertyIds = $gradeReactions
-                ->pluck('property_id')
-                ->map(fn ($id) => (int) $id)
-                ->unique()
-                ->values();
+            $grade = Grade::find($initialLab->grade_id);
+            $definitions = $this->gradePropertyDefinitions();
+            $expectedPropertyKeys = collect(array_keys($definitions));
 
-            if ($expectedPropertyIds->isEmpty()) {
+            if (!$grade || $expectedPropertyKeys->isEmpty()) {
                 throw ValidationException::withMessages([
-                    'values' => 'No lab test properties are configured for this grade.',
+                    'values' => 'No lab test properties are configured for the selected grade.',
                 ]);
             }
 
-            $submittedPropertyIds = collect($validated['values'])
-                ->pluck('property_id')
-                ->map(fn ($id) => (int) $id);
-
-            if ($submittedPropertyIds->unique()->count() !== $submittedPropertyIds->count()) {
-                throw ValidationException::withMessages([
-                    'values' => 'Duplicate lab test properties are not allowed.',
-                ]);
-            }
+            $submittedValues = collect($validated['values'])->keyBy('property_key');
+            $submittedPropertyKeys = $submittedValues->keys();
 
             if (
-                $expectedPropertyIds->diff($submittedPropertyIds)->isNotEmpty()
-                || $submittedPropertyIds->diff($expectedPropertyIds)->isNotEmpty()
+                $expectedPropertyKeys->diff($submittedPropertyKeys)->isNotEmpty()
+                || $submittedPropertyKeys->diff($expectedPropertyKeys)->isNotEmpty()
             ) {
                 throw ValidationException::withMessages([
-                    'values' => 'Submit a value for every lab test property configured for this grade.',
+                    'values' => 'Submit a value for every lab test field configured for this grade.',
                 ]);
             }
 
-            $missingFinalValues = collect($validated['values'])
-                ->filter(fn ($row) => !array_key_exists('final_value', $row)
-                    || $row['final_value'] === null
-                    || $row['final_value'] === '')
-                ->isNotEmpty();
-
-            if ($missingFinalValues) {
-                throw ValidationException::withMessages([
-                    'values' => 'Enter a Final value for every lab test property.',
-                ]);
-            }
+            $this->validateGradeValues($validated['values'], $definitions, 'final_value');
 
             $receivings = PurchaseOrderitemReceiving::where(
                 'purchase_order_item_id',
@@ -802,24 +678,14 @@ class LabController extends Controller
                 ]);
             }
 
-            $valuesByProperty = collect($validated['values'])->keyBy(
-                fn ($row) => (int) $row['property_id']
-            );
-            $reactionsByProperty = $gradeReactions->groupBy('property_id');
             $finalValues = [];
 
-            foreach ($expectedPropertyIds as $propertyId) {
-                $propertyReactions = $reactionsByProperty->get($propertyId, collect());
-                $propertyCategoryIds = $propertyReactions
-                    ->pluck('grade_category_id')
-                    ->unique()
-                    ->values()
-                    ->all();
-
+            foreach ($definitions as $propertyKey => $definition) {
                 $finalValues[] = [
-                    'property_id' => $propertyId,
-                    'grade_category_id' => $propertyCategoryIds,
-                    'value' => $valuesByProperty->get($propertyId)['final_value'],
+                    'property_key' => $propertyKey,
+                    'property_name' => $definition['name'],
+                    'unit' => $definition['unit'] === 'yes_no' ? '' : $definition['unit'],
+                    'value' => trim($submittedValues->get($propertyKey)['final_value']),
                 ];
             }
 
@@ -878,6 +744,8 @@ class LabController extends Controller
         abort_unless(
             (int) $finishedLab->workorder_id === (int) $workOrderProcess->id
             && (int) $finishedLab->purchase_order_item_id === (int) $workOrderProcess->po_item_id
+            && (int) $finishedLab->grade_id === (int) $workOrderProcess->grade_id
+            && (int) $finishedLab->grade_id === (int) $finishedLab->initialLab->grade_id
             && (int) $finishedLab->parent_id > 0
             && $workOrderProcess->status === 'completed',
             404
@@ -898,99 +766,40 @@ class LabController extends Controller
             ->first(fn ($material) => $material->gate?->invoice !== null);
         $invoice = $dispatch?->gate?->invoice;
 
-        $actualValues = $this->actualValuesByProperty($finishedLab->initialLab);
-        $finalValues = $this->valuesByProperty($finishedLab->final_value, 'value');
-        $minimumValues = $this->valuesByProperty(
-            $finishedLab->min_value,
-            'min_value'
-        );
-        $maximumValues = $this->valuesByProperty(
-            $finishedLab->max_value,
-            'max_value'
-        );
-        $properties = GradeReaction::with([
-            'property.gradeCategory',
-            'category',
-        ])
-            ->where('grade_id', $finishedLab->grade_id)
-            ->orderBy('id')
-            ->get()
-            ->unique('property_id')
-            ->map(function ($reaction) use (
-                $actualValues,
-                $finalValues,
-                $minimumValues,
-                $maximumValues
-            ) {
-                $propertyId = (int) $reaction->property_id;
-                $property = $reaction->property;
+        $grade = Grade::find($finishedLab->grade_id);
+        abort_unless($grade, 404);
+        abort_unless((int) $saleOrderItem->grade_id === (int) $grade->getKey(), 404);
 
-                return [
-                    'property_id' => $propertyId,
-                    'name' => $property?->name ?? 'Property ' . $propertyId,
-                    'unit' => $property?->unit ?? '',
-                    'category' => $reaction->category?->name
-                        ?? $property?->gradeCategory?->name
-                        ?? 'Other',
-                    'minimum' => $minimumValues[$propertyId]
-                        ?? $reaction->min_value,
-                    'maximum' => $maximumValues[$propertyId]
-                        ?? $reaction->max_value,
-                    'actual' => $actualValues[$propertyId] ?? null,
-                    'final' => $finalValues[$propertyId] ?? null,
-                ];
-            })
+        $properties = collect($this->gradeProperties(
+            (int) $grade->getKey(),
+            $finishedLab->initialLab,
+            $finishedLab
+        ))->map(function ($property) {
+            return [
+                'property_key' => $property['property_key'],
+                'name' => $property['property_name'],
+                'unit' => $property['unit'],
+                'category' => $property['category_name'],
+                'minimum' => $property['min_value'],
+                'maximum' => $property['max_value'],
+                'grade_value' => $property['grade_value'],
+                'actual' => $property['actual_value'],
+                'final' => $property['final_value'],
+            ];
+        });
+
+        $chemicalProperties = $properties->where('category', 'Chemical Composition')->values();
+        $mechanicalProperties = $properties->where('category', 'Mechanical Properties')->values();
+        $metallographicProperties = $properties
+            ->where('category', 'Metallographic Characteristics')
+            ->concat($properties->where('property_key', 'step_down_test'))
             ->values();
-
-        $categoryHas = static fn (array $keywords) => static function ($property) use ($keywords) {
-            $category = strtolower((string) $property['category']);
-            $name = strtolower((string) $property['name']);
-
-            foreach ($keywords as $keyword) {
-                if (str_contains($category, $keyword) || str_contains($name, $keyword)) {
-                    return true;
-                }
-            }
-
-            return false;
-        };
-
-        $isMechanical = $categoryHas([
-            'mechanical',
-            'tensile',
-            'elongation',
-            'hardness',
-            'impact',
-            'strength',
-        ]);
-        $isMetallographic = $categoryHas([
-            'metallographic',
-            'microstructure',
-            'grain',
-            'decarb',
-        ]);
-        $isNdt = $categoryHas([
-            'non destructive',
-            'nondestructive',
-            'ndt',
-            'macro',
-            'ultrasonic',
-            'spark test',
-        ]);
-        $isGas = $categoryHas(['gas', 'hydrogen', 'oxygen', 'nitrogen']);
-        $isHardness = $categoryHas(['hardness', 'bhn', 'hrc']);
-
-        $chemicalProperties = $properties->reject(
-            fn ($property) => $isMechanical($property)
-                || $isMetallographic($property)
-                || $isNdt($property)
-                || $isGas($property)
-        );
-        $mechanicalProperties = $properties->filter($isMechanical);
-        $metallographicProperties = $properties->filter($isMetallographic);
-        $ndtProperties = $properties->filter($isNdt);
-        $gasProperties = $properties->filter($isGas);
-        $hardnessProperties = $properties->filter($isHardness);
+        $ndtProperties = $properties
+            ->where('category', 'Non Destructive Testing')
+            ->concat($properties->where('property_key', 'macro_test'))
+            ->values();
+        $gasProperties = $properties->where('category', 'Gas Content')->values();
+        $hardnessProperties = $properties->where('property_key', 'hardness')->values();
 
         $customerAddress = collect([
             $customer?->address,
@@ -1004,6 +813,7 @@ class LabController extends Controller
             'finishedLab' => $finishedLab,
             'workOrderProcess' => $workOrderProcess,
             'saleOrderItem' => $saleOrderItem,
+            'grade' => $grade,
             'saleOrder' => $saleOrder,
             'customer' => $customer,
             'branch' => $branch,
@@ -1037,49 +847,171 @@ class LabController extends Controller
                 'ultrasonic_test' => '0',
                 'anti_mix_up_test' => '0',
                 'microstructure' => 'As specified',
-                'hardness' => $hardnessProperties->first()['final'] ?? 'BHN',
+                'hardness' => $hardnessProperties->first()['final'] ?? '-',
             ],
         ];
     }
 
-    private function gradeProperties(int $gradeId, LabResult $labResult): array
+    private function gradePropertyDefinitions(): array
     {
-        $actualValues = $this->actualValuesByProperty($labResult);
-        $minValues = $this->valuesByProperty($labResult->min_value, 'min_value');
-        $maxValues = $this->valuesByProperty($labResult->max_value, 'max_value');
+        $definitions = [];
+        $chemicalProperties = [
+            'cval' => ['C', '%'],
+            'pval' => ['P', '%'],
+            'cuval' => ['Cu', '%'],
+            'wval' => ['W', '%'],
+            'mnval' => ['Mn', '%'],
+            'alval' => ['Al', '%'],
+            'nival' => ['Ni', '%'],
+            'bval' => ['B', '%'],
+            'sival' => ['Si', '%'],
+            'crval' => ['Cr', '%'],
+            'vval' => ['V', '%'],
+            'znval' => ['Zn', '%'],
+            'sval' => ['S', '%'],
+            'moval' => ['Mo', '%'],
+            'tival' => ['Ti', '%'],
+            'feval' => ['Fe', '%'],
+        ];
 
-        return GradeReaction::with(['property.gradeCategory', 'category'])
-            ->where('grade_id', $gradeId)
-            ->orderBy('id')
-            ->get()
-            ->map(function ($reaction) use ($actualValues, $minValues, $maxValues) {
-                $property = $reaction->property;
-                $propertyId = (int) $reaction->property_id;
+        foreach ($chemicalProperties as $key => [$name, $unit]) {
+            $definitions[$key] = [
+                'name' => $name,
+                'min' => $key . '_min',
+                'max' => $key . '_max',
+                'unit' => $unit,
+                'category' => 'Chemical Composition',
+                'numeric' => true,
+            ];
+        }
+
+        foreach ([
+            'ts' => ['T.S', 'ts_min', 'ts_max', 'ts', ''],
+            'ys' => ['Y.S', 'ys_min', 'ys_max', 'ys', ''],
+            'el' => ['EL', 'el_min', 'el_max', 'el', '%'],
+            'hardness' => ['Hardness', 'hns_min', 'hns_max', 'hardness', ''],
+        ] as $key => [$name, $min, $max, $fallback, $unit]) {
+            $definitions[$key] = [
+                'name' => $name,
+                'min' => $min,
+                'max' => $max,
+                'fallback' => $fallback,
+                'unit' => $unit,
+                'category' => 'Mechanical Properties',
+                'numeric' => true,
+            ];
+        }
+
+        foreach ([
+            'a_thick' => 'A Thick',
+            'a_thin' => 'A Thin',
+            'b_thick' => 'B Thick',
+            'b_thin' => 'B Thin',
+            'c_thick' => 'C Thick',
+            'c_thin' => 'C Thin',
+            'd_thick' => 'D Thick',
+            'd_thin' => 'D Thin',
+            'decarb' => 'Decarb',
+            'grain_size' => 'Grain Size',
+            'micro_structure' => 'Micro Structure',
+        ] as $key => $name) {
+            $definitions[$key] = [
+                'name' => $name,
+                'min' => $key,
+                'max' => null,
+                'unit' => '',
+                'category' => 'Metallographic Characteristics',
+                'numeric' => false,
+            ];
+        }
+
+        foreach (['h2' => 'H2', 'o2' => 'O2', 'n2' => 'N2'] as $key => $name) {
+            $definitions[$key] = [
+                'name' => $name,
+                'min' => $key,
+                'max' => null,
+                'unit' => '',
+                'category' => 'Gas Content',
+                'numeric' => true,
+            ];
+        }
+
+        foreach ([
+            'macro_test' => ['Macro', 'Macro and Step Down'],
+            'step_down_test' => ['Step Down Test', 'Macro and Step Down'],
+            'spark_test' => ['Spark Test', 'Non Destructive Testing'],
+            'ultrasonic_test' => ['Ultrasonic Test', 'Non Destructive Testing'],
+            'anti_mixup_test' => ['Anti Mix Up Test', 'Non Destructive Testing'],
+            'color_code' => ['Color Code', 'Non Destructive Testing'],
+        ] as $key => [$name, $category]) {
+            $definitions[$key] = [
+                'name' => $name,
+                'min' => $key,
+                'max' => null,
+                'unit' => in_array($key, ['spark_test', 'ultrasonic_test', 'anti_mixup_test'], true)
+                    ? 'yes_no'
+                    : '',
+                'category' => $category,
+                'numeric' => false,
+            ];
+        }
+
+        return $definitions;
+    }
+
+    private function gradeProperties(int $gradeId, LabResult $initialLab, ?LabResult $finishedLab = null): array
+    {
+        $grade = Grade::find($gradeId);
+
+        if (!$grade) {
+            return [];
+        }
+
+        $actualValues = $this->valuesByKey($initialLab->actual_value, ['actual_value', 'value']);
+        $finalValues = $finishedLab
+            ? $this->valuesByKey($finishedLab->final_value, ['value', 'final_value'])
+            : [];
+        $definitions = $this->gradePropertyDefinitions();
+
+        return collect($definitions)
+            ->map(function (array $definition, string $key) use (
+                $grade,
+                $actualValues,
+                $finalValues
+            ) {
+                $minimum = $grade->{$definition['min']} ?? null;
+                $maximum = $definition['max']
+                    ? ($grade->{$definition['max']} ?? null)
+                    : null;
+
+                if ($minimum === null && !empty($definition['fallback'])) {
+                    $minimum = $grade->{$definition['fallback']} ?? null;
+                }
+
+                if ($definition['unit'] === 'yes_no' && $minimum !== null) {
+                    $minimum = (string) $minimum === '1' ? 'Yes' : 'No';
+                }
 
                 return [
-                    'category_id' => $reaction->grade_category_id
-                        ?? $property?->category_id,
-                    'category_name' => $reaction->category?->name
-                        ?? $property?->gradeCategory?->name
-                        ?? 'Other',
-                    'property_id' => $propertyId,
-                    'property_name' => $property?->name ?? '-',
-                    'unit' => $property?->unit ?? '',
-                    'min_value' => $minValues[$propertyId] ?? $reaction->min_value,
-                    'max_value' => $maxValues[$propertyId] ?? $reaction->max_value,
-                    'actual_value' => $actualValues[$propertyId] ?? null,
+                    'category_name' => $definition['category'],
+                    'property_key' => $key,
+                    'property_name' => $definition['name'],
+                    'unit' => $definition['unit'] === 'yes_no' ? '' : $definition['unit'],
+                    'numeric' => $definition['numeric'],
+                    'grade_value' => !empty($definition['fallback'])
+                        ? ($grade->{$definition['fallback']} ?? null)
+                        : null,
+                    'min_value' => $minimum,
+                    'max_value' => $maximum,
+                    'actual_value' => $actualValues[$key] ?? null,
+                    'final_value' => $finalValues[$key] ?? null,
                 ];
             })
             ->values()
             ->all();
     }
 
-    private function actualValuesByProperty(LabResult $labResult): array
-    {
-        return $this->valuesByProperty($labResult->actual_value, 'value');
-    }
-
-    private function valuesByProperty($rawValues, string $valueKey): array
+    private function valuesByKey($rawValues, array $valueKeys): array
     {
         if (is_string($rawValues)) {
             $rawValues = json_decode($rawValues, true);
@@ -1089,30 +1021,74 @@ class LabController extends Controller
             return [];
         }
 
-        $valuesByProperty = [];
+        $valuesByKey = [];
         foreach ($rawValues as $row) {
-            if (isset($row['property_id'])) {
-                $valuesByProperty[(int) $row['property_id']] =
-                    $row[$valueKey] ?? null;
+            if (!is_array($row) || empty($row['property_key'])) {
+                continue;
+            }
+
+            foreach ($valueKeys as $valueKey) {
+                if (array_key_exists($valueKey, $row)) {
+                    $valuesByKey[$row['property_key']] = $row[$valueKey];
+                    break;
+                }
             }
         }
 
-        return $valuesByProperty;
+        return $valuesByKey;
+    }
+
+    private function validateGradeValues(
+        array $values,
+        array $definitions,
+        string $valueField
+    ): void {
+        $submittedKeys = collect($values)->pluck('property_key');
+        $expectedKeys = collect(array_keys($definitions));
+
+        if (
+            $submittedKeys->unique()->count() !== $submittedKeys->count()
+            || $expectedKeys->diff($submittedKeys)->isNotEmpty()
+            || $submittedKeys->diff($expectedKeys)->isNotEmpty()
+        ) {
+            throw ValidationException::withMessages([
+                'values' => 'Submit each lab test field configured for the selected grade exactly once.',
+            ]);
+        }
+
+        foreach ($values as $index => $row) {
+            $propertyKey = $row['property_key'];
+            $value = trim((string) ($row[$valueField] ?? ''));
+            $definition = $definitions[$propertyKey];
+
+            if ($value === '') {
+                throw ValidationException::withMessages([
+                    "values.{$index}.{$valueField}" => 'This field is required.',
+                ]);
+            }
+
+            if (
+                $definition['numeric']
+                && (!is_numeric($value) || (float) $value < 0)
+            ) {
+                throw ValidationException::withMessages([
+                    "values.{$index}.{$valueField}" => $definition['name']
+                        . ' must be a non-negative number.',
+                ]);
+            }
+        }
     }
 
     private function isInitialLabComplete(LabResult $labResult): bool
     {
-        $propertyIds = GradeReaction::where('grade_id', $labResult->grade_id)
-            ->pluck('property_id')
-            ->map(fn ($id) => (int) $id)
-            ->unique();
-        $actualValues = $this->actualValuesByProperty($labResult);
+        $expectedKeys = array_keys($this->gradePropertyDefinitions());
+        $actualValues = $this->valuesByKey($labResult->actual_value, ['actual_value', 'value']);
 
-        return $propertyIds->isNotEmpty()
-            && $propertyIds->every(
-                fn ($propertyId) => array_key_exists($propertyId, $actualValues)
-                    && $actualValues[$propertyId] !== null
-                    && $actualValues[$propertyId] !== ''
+        return $expectedKeys !== []
+            && collect($expectedKeys)->every(
+                fn ($key) => array_key_exists($key, $actualValues)
+                    && $actualValues[$key] !== null
+                    && $actualValues[$key] !== ''
             );
     }
 
@@ -1153,12 +1129,8 @@ class LabController extends Controller
             ],
             'values' => ['required', 'array', 'min:1'],
 
-            'values.*.property_key' => ['required', 'string'],
-            'values.*.property_name' => ['nullable', 'string'],
-            'values.*.unit' => ['nullable', 'string'],
-            'values.*.min_value' => ['nullable'],
-            'values.*.max_value' => ['nullable'],
-            'values.*.actual_value' => ['required', 'numeric', 'min:0'],
+            'values.*.property_key' => ['required', 'string', 'distinct'],
+            'values.*.actual_value' => ['required', 'string', 'max:255'],
         ]);
 
         try {
@@ -1200,28 +1172,50 @@ class LabController extends Controller
                 ], 404);
             }
 
-            // Prepare actual values JSON
-            $actualValues = [];
-
-            foreach ($validated['values'] as $value) {
-
-                $actualValues[] = [
-                    'property_key' => $value['property_key'],
-                    'property_name' => $value['property_name'] ?? '',
-                    'unit' => $value['unit'] ?? '',
-                    'min_value' => $value['min_value'] ?? '',
-                    'max_value' => $value['max_value'] ?? '',
-                    'actual_value' => $value['actual_value']
-                ];
-
+            $purchaseOrderItem = PurchaseOrderItem::findOrFail(
+                $validated['purchase_order_item_id']
+            );
+            $grade = Grade::find($purchaseOrderItem->grade_id);
+            if (!$grade) {
+                throw ValidationException::withMessages([
+                    'purchase_order_item_id' => 'The selected Purchase Order Item has no valid Grade.',
+                ]);
             }
 
-            // Save Lab Results
+            $definitions = $this->gradePropertyDefinitions();
+            $this->validateGradeValues(
+                $validated['values'],
+                $definitions,
+                'actual_value'
+            );
+            $valuesByKey = collect($validated['values'])->keyBy('property_key');
+
+            $actualValues = [];
+            foreach ($definitions as $propertyKey => $definition) {
+                $minimum = $grade->{$definition['min']} ?? null;
+                if ($minimum === null && !empty($definition['fallback'])) {
+                    $minimum = $grade->{$definition['fallback']} ?? null;
+                }
+                if ($definition['unit'] === 'yes_no' && $minimum !== null) {
+                    $minimum = (string) $minimum === '1' ? 'Yes' : 'No';
+                }
+                $actualValues[] = [
+                    'property_key' => $propertyKey,
+                    'property_name' => $definition['name'],
+                    'unit' => $definition['unit'] === 'yes_no' ? '' : $definition['unit'],
+                    'min_value' => $minimum,
+                    'max_value' => $definition['max']
+                        ? ($grade->{$definition['max']} ?? null)
+                        : null,
+                    'actual_value' => trim($valuesByKey->get($propertyKey)['actual_value']),
+                ];
+            }
+
             DB::table('lab_results')->insert([
-                'cust_id' => $receiving->customer_id,
+                'cust_id' => $purchaseOrderItem->cust_id,
                 'purchase_order_item_id' => $validated['purchase_order_item_id'],
-                'size_id' => $receiving->size_id,
-                'grade_id' => $receiving->grade_id,
+                'size_id' => $purchaseOrderItem->size_id,
+                'grade_id' => $purchaseOrderItem->grade_id,
                 'actual_value' => json_encode($actualValues),
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -1234,6 +1228,14 @@ class LabController extends Controller
                 'message' => 'Actual values saved successfully.'
             ]);
 
+        } catch (ValidationException $e) {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Please correct the lab test values.',
+                'errors' => $e->errors(),
+            ], 422);
         } catch (\Throwable $e) {
 
             DB::rollBack();

@@ -39,7 +39,7 @@
             <div class="col-md-3"><strong>Initial Lab ID:</strong> {{ $initialLab->id }}</div>
             <div class="col-md-3"><strong>PO Item:</strong> {{ $purchaseOrderItem->id }}</div>
             <div class="col-md-3"><strong>Customer:</strong> {{ $purchaseOrderItem->customer?->company_name ?? '-' }}</div>
-            <div class="col-md-3"><strong>Grade:</strong> {{ $purchaseOrderItem->grade?->grade_name ?? '-' }}</div>
+            <div class="col-md-3"><strong>Grade:</strong> {{ $purchaseOrderItem->grade?->grade ?? '-' }}</div>
             <div class="col-md-3"><strong>Size:</strong> {{ $purchaseOrderItem->size?->size_name ?? '-' }}</div>
             <div class="col-md-3"><strong>Total Received:</strong> {{ _rz($receivedQty) }} {{ $receivedUnit }}</div>
             <div class="col-md-3"><strong>Finished Lab Quantity:</strong> {{ _rz($finishedQty, 3) }} {{ $receivedUnit }}</div>
@@ -53,14 +53,14 @@
             </div>
         </div>
 
-        @if(!$initialLabComplete)
+        {{-- @if(!$initialLabComplete)
             <div class="alert alert-warning">
                 Finished Lab entry is unavailable until every Initial Lab value has been saved.
             </div>
-        @endif
+        @endif --}}
 
-        @php
-            $propertyGroups = collect($properties)->unique('property_id')->groupBy('category_id');
+        {{-- @php
+            $propertyGroups = collect($properties)->unique('property_key')->groupBy('category_name');
         @endphp
         @forelse($propertyGroups as $group)
             <div class="lab-section-title mt-3 mb-2">
@@ -90,7 +90,7 @@
             </div>
         @empty
             <div class="alert alert-info mb-0">No lab test properties are configured for this grade.</div>
-        @endforelse
+        @endforelse --}}
     </div>
 </div>
 
