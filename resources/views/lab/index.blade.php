@@ -457,7 +457,84 @@ function renderDynamicGradeSections(item) {
 
     const reactions = item.grade_reactions || [];
 
-    const stage = getLabStage(item);
+    const sections = [
+        {
+            title: 'Chemical Composition',
+            columns: ['Min', 'Max', 'Actual'],
+            fields: [
+                ['cval', 'Carbon (C)'],
+                ['sival', 'Silicon (Si)'],
+                ['mnval', 'Manganese (Mn)'],
+                ['sval', 'Sulphur (S)'],
+                ['pval', 'Phosphorus (P)'],
+                ['alval', 'Aluminium (Al)'],
+                ['nival', 'Nickel (Ni)'],
+                ['bval', 'Boron (B)'],
+                ['cuval', 'Copper (Cu)'],
+                ['wval', 'Tungsten (W)'],
+                ['crval', 'Chromium (Cr)'],
+                ['vval', 'Vanadium (V)'],
+                ['znval', 'Zinc (Zn)'],
+                ['moval', 'Molybdenum (Mo)'],
+                ['tival', 'Titanium (Ti)'],
+                ['feval', 'Iron (Fe)']
+            ]
+        },
+        {
+            title: 'Mechanical Properties',
+            columns: ['Min', 'Max', 'Actual'],
+            fields: [
+                ['ts', 'Tensile Strength (TS)'],
+                ['ys', 'Yield Strength (YS)'],
+                ['el', 'Elongation (EL)'],
+                ['hardness', 'Hardness']
+            ]
+        },
+        {
+            title: 'Metallographic Characteristics',
+            columns: ['Required', 'Actual'],
+            fields: [
+                ['a_thick', 'Inclusion Rating A - Thick'],
+                ['a_thin', 'Inclusion Rating A - Thin'],
+                ['b_thick', 'Inclusion Rating B - Thick'],
+                ['b_thin', 'Inclusion Rating B - Thin'],
+                ['c_thick', 'Inclusion Rating C - Thick'],
+                ['c_thin', 'Inclusion Rating C - Thin'],
+                ['d_thick', 'Inclusion Rating D - Thick'],
+                ['d_thin', 'Inclusion Rating D - Thin'],
+                ['decarb', 'Decarburization'],
+                ['grain_size', 'Grain Size'],
+                ['micro_structure', 'Micro Structure']
+            ]
+        },
+        {
+            title: 'Gas Content',
+            columns: ['Required', 'Actual'],
+            fields: [
+                ['h2', 'Hydrogen (H2)'],
+                ['o2', 'Oxygen (O2)'],
+                ['n2', 'Nitrogen (N2)']
+            ]
+        },
+        {
+            title: 'Macro / Step Down Test',
+            columns: ['Required', 'Actual'],
+            fields: [
+                ['macro_test', 'Macro Test'],
+                ['step_down_test', 'Step Down Test']
+            ]
+        },
+        {
+            title: 'Non Destructive Testing (NDT)',
+            columns: ['Required', 'Actual'],
+            fields: [
+                ['spark_test', 'Spark Test'],
+                ['ultrasonic_test', 'Ultrasonic Test'],
+                ['anti_mixup_test', 'Anti Mix Up Test'],
+                ['color_code', 'Color Code']
+            ]
+        }
+    ];
 
     if (!reactions.length) {
         container.innerHTML = `
