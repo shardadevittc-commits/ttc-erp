@@ -155,23 +155,6 @@ class UnloaderController extends Controller
         if($weightId){
             $vehicalDetails = Weight::with('customer')->findOrFail($weightId);
 
-            // Pehle receiving quantities ka total calculate karein
-            /*$receivedTotals = PurchaseOrderitemReceiving::select('purchase_order_item_id')
-                ->selectRaw('SUM(received_qty) as total_received')
-                ->where('vehical_id', $vehicalDetails->vehicle_id)
-                ->groupBy('purchase_order_item_id');
-
-            // Pending purchase order items
-            $purchaseOrderItems = PurchaseOrderItem::query()
-                ->with(['grade', 'size', 'product'])
-                ->leftJoinSub($receivedTotals, 'recTotal', function ($join) {
-                    $join->on('purchase_order_items.id','=','recTotal.purchase_order_item_id');
-                })
-                ->where('purchase_order_items.cust_id', $vehicalDetails->cust_id)
-                ->whereRaw('purchase_order_items.qty > COALESCE(recTotal.total_received, 0)')
-                ->select('purchase_order_items.*')
-                ->get();*/
-
             $receivedTotals = PurchaseOrderitemReceiving::select('purchase_order_item_id')
                 ->selectRaw('SUM(received_qty) as total_received')
                 ->groupBy('purchase_order_item_id');

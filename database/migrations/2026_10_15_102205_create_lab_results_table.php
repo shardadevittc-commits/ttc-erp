@@ -1,5 +1,3 @@
-php artisan make:migration create_lab_results_table
-
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -8,10 +6,11 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-   public function up(): void
+    public function up(): void
     {
         Schema::create('lab_results', function (Blueprint $table) {
             $table->id();
+
             $table->integer('parent_id')->nullable()->comment('intal id as a parent id');
             $table->unsignedBigInteger('cust_id')->nullable();
             $table->unsignedBigInteger('purchase_order_item_id');
@@ -21,12 +20,6 @@ return new class extends Migration
             $table->longText('grade_category_id')->nullable();
             $table->longText('property_id')->nullable();
             $table->longText('actual_value')->nullable();
-            $table->longText('final_value')->nullable();
-            $table->longText('min_value')->nullable();
-            $table->longText('max_value')->nullable();
-
-            $table->integer('workorder_id')->nullable();
-            $table->integer('saleorder_item_id')->nullable();
 
             $table->decimal('finished_material_weight', 20, 3)->nullable();
 

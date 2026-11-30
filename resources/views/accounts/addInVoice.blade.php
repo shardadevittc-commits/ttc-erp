@@ -363,7 +363,7 @@
                                     <div class="invalid-feedback" data-error-for="cash_discount_percent"></div>
                                 </div>
                                 <div class="col-md-2">
-                                    <label class="form-label" for="invoice-labor-{{ $gate->id }}">Labor Rate per Ton (INR)</label>
+                                    <label class="form-label" for="invoice-labor-{{ $gate->id }}">Labor Rate (per Ton) (INR)</label>
                                     <input id="invoice-labor-{{ $gate->id }}" type="number" step="0.001" min="0" class="form-control" name="labor_rate_per_ton" value="{{ old('labor_rate_per_ton', '0') }}">
                                     {{-- <div class="form-text">Applied to {{ number_format((float) $totalDispatchTons, 6) }} dispatch tons.</div> --}}
                                     <div class="invalid-feedback" data-error-for="labor_rate_per_ton"></div>

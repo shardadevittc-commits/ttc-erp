@@ -8,6 +8,13 @@ use App\Models\Weight;
 use App\Models\Invoice;
 use App\Models\GateAndGaadi;
 use App\Models\Customer;
+use App\Models\DispatchMaterial;
+use App\Models\UnloadWeight;
+use App\Models\PurchaseOrderItem;
+use App\Models\SaleOrderItem;
+use App\Models\ScrapDispatch;
+use App\Models\WorkOrderLoss;
+use App\Models\PurchaseOrderitemReceiving;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -48,18 +55,41 @@ class DashboardController extends Controller
         */
 
         $stats['today_material_sent'] = DB::table('work_orders_and_process')
-            ->whereDate('created_at', $today)
-            ->whereNull('delete_at')
-            ->sum('material_send_for_work');
+            ->where('created_at', '<=', $monthEnd)
+            ->whereNull('work_orders_and_process.delete_at')
+            ->sum(DB::raw('material_send_for_work * 1000'));
+        
+       $stats['total_saleorder_qty'] = SaleOrderItem::where('created_at', '<=', $monthEnd)
+            ->sum(DB::raw('CASE WHEN qty_type = 1 THEN item_qty * 1000 ELSE item_qty END'));
 
+        $stats['total_material_purchase'] = PurchaseOrderItem::where('created_at', '<=', $monthEnd)
+            // ->whereNull('purchase_order_items.delete_at')
+            ->sum(DB::raw("CASE WHEN qty_unit = 'TONS' THEN qty * 1000 ELSE qty END"));
+
+        $stats['total_material_dispatch'] = DispatchMaterial::where('created_at', '<=', $monthEnd)
+            // ->whereNull('delete_at')
+            ->sum(DB::raw("CASE WHEN dispatch_qty_unit = 'TONS' THEN dispatch_qty * 1000 ELSE dispatch_qty END"));
+
+        $stats['total_scrap'] = WorkOrderLoss::where('created_at', '<=', $monthEnd)
+            // ->whereNull('work_order_loss.delete_at')
+            ->sum('loss_weight');
+
+        $stats['total_received_qty'] = PurchaseOrderitemReceiving::where('created_at', '<=', $monthEnd)
+            // ->whereNull('delete_at')
+            ->sum(DB::raw('received_qty * 1000'));
+
+        $stats['production_used_qty'] = PurchaseOrderitemReceiving::where('created_at', '<=', $monthEnd)
+            // ->whereNull('delete_at')
+            ->sum(DB::raw('production_used_qty * 1000'));
+
+        $stats['remaining_qty'] = $stats['total_received_qty'] - $stats['production_used_qty'];
         /*
         |--------------------------------------------------------------------------
         | 3. TODAY'S RECEIVED MATERIAL
         |--------------------------------------------------------------------------
         */
 
-        $stats['today_received_qty'] = DB::table('unload_weights')
-            ->whereDate('created_at', $today)
+        $stats['today_received_qty'] = UnloadWeight::whereDate('created_at', $today)
             ->sum('received_qty');
 
         /*
@@ -71,7 +101,7 @@ class DashboardController extends Controller
         $stats['today_weighbridge_slips'] = DB::table('weights')
             ->whereDate('created_at', $today)
             ->whereNull('deleted_at')
-            ->count();
+            ->count();        
 
         /*
         |--------------------------------------------------------------------------
@@ -135,16 +165,10 @@ class DashboardController extends Controller
 
             $chartLabels[] = $date->format('D');
 
-            $chartMaterialSent[] = round(
-                (float) ($materialSent[$dateKey] ?? 0),
-                3
-            );
+            $chartMaterialSent[] = ($materialSent[$dateKey] ?? 0);
 
             // Convert KG into MT
-            $chartFinishedProduction[] = round(
-                (float) ($finishedProduction[$dateKey] ?? 0) / 1000,
-                3
-            );
+            $chartFinishedProduction[] = ($finishedProduction[$dateKey] ?? 0) / 1000;
         }
 
         /*
@@ -153,32 +177,14 @@ class DashboardController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $unloadedVehicles = DB::table('unload_weights')
-            ->select('vehicle_id')
-            ->groupBy('vehicle_id');
+        $unloadedVehicles = UnloadWeight::select('vehicle_id')->groupBy('vehicle_id');
 
         $recentTransactions = DB::table('weights')
-            ->leftJoin(
-                'gate_and_gaadi',
-                'weights.vehicle_id',
-                '=',
-                'gate_and_gaadi.id'
-            )
-            ->leftJoin(
-                'customers',
-                'weights.cust_id',
-                '=',
-                'customers.id'
-            )
-            ->leftJoinSub(
-                $unloadedVehicles,
-                'unloaded',
+            ->leftJoin('gate_and_gaadi','weights.vehicle_id','=','gate_and_gaadi.id')
+            ->leftJoin('customers','weights.cust_id','=','customers.id')
+            ->leftJoinSub($unloadedVehicles, 'unloaded',
                 function ($join) {
-                    $join->on(
-                        'weights.vehicle_id',
-                        '=',
-                        'unloaded.vehicle_id'
-                    );
+                    $join->on('weights.vehicle_id', '=', 'unloaded.vehicle_id');
                 }
             )
             ->whereNull('weights.deleted_at')

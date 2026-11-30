@@ -255,79 +255,18 @@
         </div>
     </div>
 
-
-    {{-- ==========================================
-        2. MAIN KPI CARDS
-    =========================================== --}}
     <div class="row g-3 mb-4">
 
-        {{-- Total Users --}}
-        <div class="col-12 col-sm-6 col-xl-3">
+        {{-- Purchase Orders --}}
+        <div class="col-12 col-sm-6 col-xl-6">
             <div class="dashboard-stat-card">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
-                        <div class="stat-label">Total Users</div>
+                        <div class="stat-label">Purchase Orders</div>
                         <div class="stat-value">
-                            {{ number_format($stats['total_users'] ?? 0) }}
+                            {{ _rz($stats['total_material_purchase'] ?? 0) }}
                         </div>
-                        <small class="text-muted">Registered users</small>
-                    </div>
-
-                    <div class="stat-icon stat-blue">
-                        <i class="fas fa-users"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- Active Users --}}
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="dashboard-stat-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="stat-label">Active Users</div>
-                        <div class="stat-value">
-                            {{ number_format($stats['active_users'] ?? 0) }}
-                        </div>
-                        <small class="text-muted">Currently active</small>
-                    </div>
-
-                    <div class="stat-icon stat-green">
-                        <i class="fas fa-user-check"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- Total Roles --}}
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="dashboard-stat-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="stat-label">Total Roles</div>
-                        <div class="stat-value">
-                            {{ number_format($stats['total_roles'] ?? 0) }}
-                        </div>
-                        <small class="text-muted">System roles</small>
-                    </div>
-
-                    <div class="stat-icon stat-purple">
-                        <i class="fas fa-user-shield"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {{-- Today's Weighbridge Slips --}}
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="dashboard-stat-card">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="stat-label">Today's Weighbridge Slips</div>
-                        <div class="stat-value">
-                            {{ number_format($stats['today_weighbridge_slips'] ?? 0) }}
-                        </div>
-                        <small class="text-muted">Today's transactions</small>
+                        <small class="text-muted">KGs</small>
                     </div>
 
                     <div class="stat-icon stat-orange">
@@ -336,9 +275,89 @@
                 </div>
             </div>
         </div>
+         {{-- Sale Orders --}}
+        <div class="col-12 col-sm-6 col-xl-6">
+            <div class="dashboard-stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label">Sale Orders</div>
+                        <div class="stat-value">
+                            {{ _rz($stats['total_saleorder_qty'] ?? 0) }}
+                        </div>
+                        <small class="text-muted">KGs</small>
+                    </div>
 
+                    <div class="stat-icon stat-orange">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
+    {{-- ==========================================
+        2. MAIN KPI CARDS
+    =========================================== --}}
+    <div class="row g-3 mb-4">
+
+        {{-- RM Stock --}}
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="dashboard-stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label">RM Stock</div>
+                        <div class="stat-value">
+                            {{ _rz($stats['remaining_qty'] ?? 0) }}
+                        </div>
+                        <small class="text-muted">KGs</small>
+                    </div>
+
+                    <div class="stat-icon stat-blue">
+                        <i class="fas fa-dolly"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- FS Stock --}}
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="dashboard-stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label">FS Stock</div>
+                        <div class="stat-value">
+                            {{ number_format($stats['today_material_sent'] ?? 0) }}
+                        </div>
+                        <small class="text-muted">KGs</small>
+                    </div>
+
+                    <div class="stat-icon stat-green">
+                        <i class="fas fa-box-open"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Total Scrap --}}
+        <div class="col-12 col-sm-6 col-xl-4">
+            <div class="dashboard-stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-label">Total Scrap</div>
+                        <div class="stat-value">
+                            {{ _rz($stats['total_scrap'] ?? 0) }}
+                        </div>
+                        <small class="text-muted">KGs</small>
+                    </div>
+
+                    <div class="stat-icon stat-purple">
+                        <i class="fas fa-dumpster"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
 
     {{-- ==========================================
         3. MATERIAL MOVEMENT CARDS
@@ -346,7 +365,7 @@
     <div class="row g-3 mb-4">
 
         {{-- Material Sent Today --}}
-        <div class="col-12 col-sm-6 col-xl-3">
+        {{-- <div class="col-12 col-sm-6 col-xl-3">
             <div class="dashboard-stat-card">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
@@ -364,10 +383,10 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </div> --}}
 
         {{-- Material Received Today --}}
-        <div class="col-12 col-sm-6 col-xl-3">
+        {{-- <div class="col-12 col-sm-6 col-xl-3">
             <div class="dashboard-stat-card">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
@@ -385,10 +404,10 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </div> --}}
 
         {{-- Monthly Invoice Amount --}}
-        <div class="col-12 col-sm-6 col-xl-3">
+        {{-- <div class="col-12 col-sm-6 col-xl-3">
             <div class="dashboard-stat-card">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
@@ -404,10 +423,10 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </div> --}}
 
         {{-- Monthly Invoice Count --}}
-        <div class="col-12 col-sm-6 col-xl-3">
+        {{-- <div class="col-12 col-sm-6 col-xl-3">
             <div class="dashboard-stat-card">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
@@ -423,7 +442,7 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </div> --}}
 
     </div>
 

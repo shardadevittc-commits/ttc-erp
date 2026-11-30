@@ -87,14 +87,14 @@
                         </div>
                     </div>
                     <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-6 col-sm-6 col-12">
-                        <label for="order_qty" class="form-label">Order Qty</label>
+                        <label for="order_qty" class="form-label">Order Qty (Tons)</label>
                         <input type="text"  min="0" step="0.001" class="form-control number_only" placeholder="Enter Order Qty in Ton EX: 169   " id="order_qty" name="order_qty" value="{{ old('order_qty', $saleOrder->order_qty ?? '') }}">
                     </div>
                     <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-6 col-sm-6 col-12">
                         <label for="basic_rate" class="form-label">Basic Rate</label>
                         <input type="text"  min="0" step="0.001" class="form-control number_only" placeholder="Enter Basic Rate EX: 100000/-" id="basic_rate" name="basic_rate" value="{{ old('basic_rate', $saleOrder->basic_rate ?? '') }}">
                     </div>
-                    <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-6 col-sm-6 col-12">
+                    {{-- <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-6 col-sm-6 col-12">
                         <div class="form-group">
                             <label for="orderType" class="form-label">Order Type</label>
                             <select class="form-control" name="orderType" id="orderType">
@@ -103,7 +103,7 @@
                                 <option value="1" @selected(old('orderType', $saleOrder->orderType ?? '') == '1')>Special Order</option>
                             </select>
                         </div>
-                    </div>
+                    </div> --}}
                     <div class="col-xxl-3 col-xl-3 col-lg-3 col-md-6 col-sm-6 col-12">
                         <div class="form-group">
                             <label for="product_type" class="form-label">Product Category </label>

@@ -76,6 +76,11 @@ class WorkOrderProcess extends Model
         return $this->belongsTo(SaleOrder::class, 'sale_order_id');
     }
 
+    public function vehicle()
+    {
+        return $this->belongsTo(GateAndGaadi::class, 'vehicle_id');
+    }
+
     // Relationship with Sale Order Item
     public function saleOrderItem()
     {
@@ -101,5 +106,11 @@ class WorkOrderProcess extends Model
             'purchase_order_item_id',
             'po_item_id'
         );
+    }
+
+    public function finishedLabResults()
+    {
+        return $this->hasMany(LabResult::class, 'workorder_id')
+            ->whereNotNull('parent_id');
     }
 }

@@ -237,8 +237,8 @@
                                                     @endforeach
                                                 </select>
                                             </td>
-                                            <td><input type="text" name="po_rate[]" class="form-control number_only po-rate" step="0.01" readonly></td>
-                                            <td><input type="text" name="recd_rate[]" class="form-control number_only" step="0.01" required></td>
+                                            <td><input type="text" name="po_rate[]" class="form-control number_only po-rate" step="0.001" readonly></td>
+                                            <td><input type="text" name="recd_rate[]" class="form-control number_only" step="0.001" required></td>
                                             <td><input type="text" name="pending_qty[]" class="form-control number_only pending-qty" step="0.001" readonly></td>
                                             <td><input type="text" name="qty[]" class="form-control number_only" step="0.001" min="0.001" required></td>
                                             <td><input type="text" name="furnace_heat[]" class="form-control"></td>
