@@ -923,10 +923,15 @@ class UserController extends Controller
 
     public function branches(Request $request)
     {
-        // DELETE
+        // DELETE COMPANY
         if ($request->isMethod('delete')) {
 
-            $branch = Branch::findOrFail($request->id);
+            $branch = Branch::first();
+
+            if (!$branch || $branch->id != $request->id) {
+                return redirect()->route('users.branches')
+                    ->with('error', 'Company not found!');
+            }
 
             if ($branch->logo) {
                 Storage::disk('public')->delete($branch->logo);
@@ -942,7 +947,7 @@ class UserController extends Controller
                 ->with('success', 'Company deleted successfully!');
         }
 
-        // SAVE / UPDATE
+        // SAVE / UPDATE COMPANY
         if ($request->isMethod('post')) {
 
             $request->validate([
@@ -958,10 +963,8 @@ class UserController extends Controller
                 'phone' => 'nullable|string|max:20',
             ]);
 
-            // Find existing record or create new
-            $branch = $request->id
-                ? Branch::findOrFail($request->id)
-                : new Branch();
+            // Always use existing company if available
+            $branch = Branch::first() ?? new Branch();
 
             $branch->company_name = $request->company_name;
             $branch->gst = $request->gst;
@@ -972,7 +975,7 @@ class UserController extends Controller
             $branch->website = $request->website;
             $branch->phone = $request->phone;
 
-            // Logo Upload
+            // LOGO UPLOAD
             if ($request->hasFile('logo')) {
 
                 if ($branch->logo) {
@@ -983,7 +986,7 @@ class UserController extends Controller
                     ->store('branches/logos', 'public');
             }
 
-            // Favicon Upload
+            // FAVICON UPLOAD
             if ($request->hasFile('favicon')) {
 
                 if ($branch->favicon) {
@@ -997,18 +1000,14 @@ class UserController extends Controller
             $branch->save();
 
             return redirect()->route('users.branches')
-                ->with('success', $request->id
-                    ? 'Company updated successfully!'
-                    : 'Company added successfully!');
+                ->with('success', 'Company details saved successfully!');
         }
 
-        // EDIT
-        $editBranch = $request->id
-            ? Branch::findOrFail($request->id)
-            : null;
-
-        // LIST
+        // EDIT / LIST
         $branches = Branch::latest()->get();
+
+        // Only one company is allowed
+        $editBranch = $branches->first();
 
         return view('admin.users.branches', compact(
             'branches',

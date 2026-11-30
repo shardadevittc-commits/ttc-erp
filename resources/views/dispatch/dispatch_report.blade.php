@@ -181,18 +181,18 @@
                                 <td class="no-print">
 
                                     {{-- DISPATCH SLIP --}}
+                                    @if($row->invoiceId > 0)
+                                        <a href="{{ route('accounts.invoice.bill', ['gate' => $row->gateId]) }}"
+                                            class="btn btn-success btn-sm"
+                                            style="padding: 3px 7px; font-size: 11px;"
+                                            {{-- onclick="printSlipwithItems(this)" --}}
+                                            title="Print Dispatch Slip">
 
-                                    <button type="button"
-                                        class="btn btn-success btn-sm"
-                                        style="padding: 3px 7px; font-size: 11px;"
-                                        onclick="printSlipwithItems(this)"
-                                        title="Print Dispatch Slip">
+                                                <i class="fas fa-boxes"></i>
+                                                Invoice
 
-                                        <i class="fas fa-boxes"></i>
-                                        Print
-
-                                    </button>
-
+                                            </a>
+                                    @endif
 
                                     {{-- ESTIMATE SLIP --}}
 

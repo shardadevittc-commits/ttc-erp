@@ -16,8 +16,17 @@
 
     {{-- SUCCESS MESSAGE --}}
     @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show">
+        {{-- <div class="alert alert-success alert-dismissible fade show">
             {{ session('success') }}
+            <button type="button" class="btn-close"
+                data-bs-dismiss="alert"></button>
+        </div> --}}
+    @endif
+
+    {{-- ERROR MESSAGE --}}
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show">
+            {{ session('error') }}
             <button type="button" class="btn-close"
                 data-bs-dismiss="alert"></button>
         </div>
@@ -34,12 +43,12 @@
         </div>
     @endif
 
-    {{-- ADD / EDIT FORM --}}
+    {{-- ADD / UPDATE FORM --}}
     <div class="card shadow-sm mb-4">
 
         <div class="card-header">
             <h5 class="mb-0">
-                {{ $editBranch ? 'Edit Company' : 'Add New Company' }}
+                {{ $editBranch ? 'Update Company' : 'Add Company' }}
             </h5>
         </div>
 
@@ -50,10 +59,6 @@
                   enctype="multipart/form-data">
 
                 @csrf
-
-                {{-- ID FOR UPDATE --}}
-                <input type="hidden" name="id"
-                    value="{{ old('id', $editBranch->id ?? '') }}">
 
                 <div class="row">
 
@@ -78,7 +83,6 @@
                         <input type="text"
                                name="gst"
                                class="form-control"
-                               placeholder="Enter GST Number"
                                value="{{ old('gst', $editBranch->gst ?? '') }}">
                     </div>
 
@@ -89,7 +93,6 @@
                         <input type="text"
                                name="pan"
                                class="form-control"
-                               placeholder="Enter PAN Number"
                                value="{{ old('pan', $editBranch->pan ?? '') }}">
                     </div>
 
@@ -100,7 +103,7 @@
                         <input type="file"
                                name="logo"
                                class="form-control"
-                               accept="image/*">
+                               accept=".jpg,.jpeg,.png,.webp">
 
                         @if($editBranch && $editBranch->logo)
                             <div class="mt-2">
@@ -123,7 +126,7 @@
                         <input type="file"
                                name="favicon"
                                class="form-control"
-                               accept="image/*">
+                               accept=".jpg,.jpeg,.png,.ico,.webp">
 
                         @if($editBranch && $editBranch->favicon)
                             <div class="mt-2">
@@ -194,23 +197,12 @@
                                   placeholder="Enter Certificate Description">{{ old('certificate_desc', $editBranch->certificate_desc ?? '') }}</textarea>
                     </div>
 
-                    {{-- BUTTONS --}}
+                    {{-- BUTTON --}}
                     <div class="col-md-12 mt-3">
 
                         <button type="submit" class="btn btn-primary">
                             {{ $editBranch ? 'Update Company' : 'Save Company' }}
                         </button>
-
-                        @if($editBranch)
-                            <a href="{{ route('users.branches') }}"
-                               class="btn btn-secondary">
-                                Cancel
-                            </a>
-                        @else
-                            <button type="reset" class="btn btn-secondary">
-                                Reset
-                            </button>
-                        @endif
 
                     </div>
 
@@ -222,11 +214,11 @@
     </div>
 
 
-    {{-- COMPANY LIST --}}
+    {{-- COMPANY DETAILS --}}
     <div class="card shadow-sm">
 
         <div class="card-header">
-            <h5 class="mb-0">Company List</h5>
+            <h5 class="mb-0">Company Details</h5>
         </div>
 
         <div class="card-body">
@@ -280,7 +272,8 @@
                                 <td>
                                     @if($branch->website)
                                         <a href="{{ $branch->website }}"
-                                           target="_blank">
+                                           target="_blank"
+                                           rel="noopener noreferrer">
                                             Visit Website
                                         </a>
                                     @else
@@ -289,34 +282,23 @@
                                 </td>
 
                                 <td>
-                                    <div class="d-flex gap-2">
+                                    <form action="{{ route('users.branches') }}"
+                                          method="POST"
+                                          onsubmit="return confirm('Are you sure you want to delete this company?')">
 
-                                        {{-- EDIT --}}
-                                        <a href="{{ route('users.branches', ['id' => $branch->id]) }}"
-                                           class="btn btn-sm btn-warning">
-                                            Edit
-                                        </a>
+                                        @csrf
+                                        @method('DELETE')
 
-                                        {{-- DELETE --}}
-                                        <form action="{{ route('users.branches') }}"
-                                              method="POST"
-                                              onsubmit="return confirm('Are you sure you want to delete this company?')">
+                                        <input type="hidden"
+                                               name="id"
+                                               value="{{ $branch->id }}">
 
-                                            @csrf
-                                            @method('DELETE')
+                                        <button type="submit"
+                                                class="btn btn-sm btn-danger">
+                                            Delete
+                                        </button>
 
-                                            <input type="hidden"
-                                                   name="id"
-                                                   value="{{ $branch->id }}">
-
-                                            {{-- <button type="submit"
-                                                    class="btn btn-sm btn-danger">
-                                                Delete
-                                            </button> --}}
-
-                                        </form>
-
-                                    </div>
+                                    </form>
                                 </td>
 
                             </tr>
