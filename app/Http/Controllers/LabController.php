@@ -107,11 +107,130 @@ class LabController extends Controller
     }*/
 
 
+
     public function index(Request $request)
     {
         $unloadWeights = UnloadWeight::all();
 
         $unloaderData = [];
+
+        /*
+        |--------------------------------------------------------------------------
+        | New Grade Table Field Mapping
+        |--------------------------------------------------------------------------
+        | property_key => [property name, min column, max column, unit]
+        |--------------------------------------------------------------------------
+        */
+
+        $gradePropertyMap = [
+
+            // Chemical Composition
+            'cval'  => ['C',  'cval_min',  'cval_max',  '%'],
+            'pval'  => ['P',  'pval_min',  'pval_max',  '%'],
+            'cuval' => ['Cu', 'cuval_min', 'cuval_max', '%'],
+            'wval'  => ['W',  'wval_min',  'wval_max',  '%'],
+            'mnval' => ['Mn', 'mnval_min', 'mnval_max', '%'],
+            'alval' => ['Al', 'alval_min', 'alval_max', '%'],
+            'nival' => ['Ni', 'nival_min', 'nival_max', '%'],
+            'bval'  => ['B',  'bval_min',  'bval_max',  '%'],
+            'sival' => ['Si', 'sival_min', 'sival_max', '%'],
+            'crval' => ['Cr', 'crval_min', 'crval_max', '%'],
+            'vval'  => ['V',  'vval_min',  'vval_max',  '%'],
+            'znval' => ['Zn', 'znval_min', 'znval_max', '%'],
+            'sval'  => ['S',  'sval_min',  'sval_max',  '%'],
+            'moval' => ['Mo', 'moval_min', 'moval_max', '%'],
+            'tival' => ['Ti', 'tival_min', 'tival_max', '%'],
+            'feval' => ['Fe', 'feval_min', 'feval_max', '%'],
+
+            // Mechanical Properties
+            'ts' => ['T.S', 'ts_min', 'ts_max', ''],
+            'ys' => ['Y.S', 'ys_min', 'ys_max', ''],
+            'el' => ['EL', 'el_min', 'el_max', '%'],
+            'hardness' => ['Hardness', 'hns_min', 'hns_max', ''],
+
+            // Metallographic Characteristics
+            'a_thick' => ['A Thick', 'a_thick', null, ''],
+            'a_thin' => ['A Thin', 'a_thin', null, ''],
+            'b_thick' => ['B Thick', 'b_thick', null, ''],
+            'b_thin' => ['B Thin', 'b_thin', null, ''],
+            'c_thick' => ['C Thick', 'c_thick', null, ''],
+            'c_thin' => ['C Thin', 'c_thin', null, ''],
+            'd_thick' => ['D Thick', 'd_thick', null, ''],
+            'd_thin' => ['D Thin', 'd_thin', null, ''],
+            'decarb' => ['Decarb', 'decarb', null, ''],
+            'grain_size' => ['Grain Size', 'grain_size', null, ''],
+            'micro_structure' => ['Micro Structure', 'micro_structure', null, ''],
+
+            // Gas Content
+            'h2' => ['H2', 'h2', null, ''],
+            'o2' => ['O2', 'o2', null, ''],
+            'n2' => ['N2', 'n2', null, ''],
+
+            // Macro and Step Down
+            'macro_test' => ['Macro', 'macro_test', null, ''],
+            'step_down_test' => ['Step Down Test', 'step_down_test', null, ''],
+
+            // Non Destructive Testing
+            'spark_test' => ['Spark Test', 'spark_test', null, ''],
+            'ultrasonic_test' => ['Ultrasonic Test', 'ultrasonic_test', null, ''],
+            'anti_mixup_test' => ['Anti Mix Up Test', 'anti_mixup_test', null, ''],
+            'color_code' => ['Color Code', 'color_code', null, ''],
+        ];
+
+        /*
+        |--------------------------------------------------------------------------
+        | Category Mapping
+        |--------------------------------------------------------------------------
+        */
+
+        $categoryMap = [
+
+            'cval' => 'Chemical Composition',
+            'pval' => 'Chemical Composition',
+            'cuval' => 'Chemical Composition',
+            'wval' => 'Chemical Composition',
+            'mnval' => 'Chemical Composition',
+            'alval' => 'Chemical Composition',
+            'nival' => 'Chemical Composition',
+            'bval' => 'Chemical Composition',
+            'sival' => 'Chemical Composition',
+            'crval' => 'Chemical Composition',
+            'vval' => 'Chemical Composition',
+            'znval' => 'Chemical Composition',
+            'sval' => 'Chemical Composition',
+            'moval' => 'Chemical Composition',
+            'tival' => 'Chemical Composition',
+            'feval' => 'Chemical Composition',
+
+            'ts' => 'Mechanical Properties',
+            'ys' => 'Mechanical Properties',
+            'el' => 'Mechanical Properties',
+            'hardness' => 'Mechanical Properties',
+
+            'a_thick' => 'Metallographic Characteristics',
+            'a_thin' => 'Metallographic Characteristics',
+            'b_thick' => 'Metallographic Characteristics',
+            'b_thin' => 'Metallographic Characteristics',
+            'c_thick' => 'Metallographic Characteristics',
+            'c_thin' => 'Metallographic Characteristics',
+            'd_thick' => 'Metallographic Characteristics',
+            'd_thin' => 'Metallographic Characteristics',
+            'decarb' => 'Metallographic Characteristics',
+            'grain_size' => 'Metallographic Characteristics',
+            'micro_structure' => 'Metallographic Characteristics',
+
+            'h2' => 'Gas Content',
+            'o2' => 'Gas Content',
+            'n2' => 'Gas Content',
+
+            'macro_test' => 'Macro and Step Down',
+            'step_down_test' => 'Macro and Step Down',
+
+            'spark_test' => 'Non Destructive Testing',
+            'ultrasonic_test' => 'Non Destructive Testing',
+            'anti_mixup_test' => 'Non Destructive Testing',
+            'color_code' => 'Non Destructive Testing',
+        ];
 
         foreach ($unloadWeights as $unloadWeight) {
 
@@ -119,9 +238,21 @@ class LabController extends Controller
             $customerId = $unloadWeight->cust_id;
             $poItemId = $unloadWeight->purchase_order_item_id;
 
+            /*
+            |--------------------------------------------------------------------------
+            | Weight Record
+            |--------------------------------------------------------------------------
+            */
+
             $weighRecord = Weight::where('vehicle_id', $vehicleId)
                 ->where('cust_id', $customerId)
                 ->first();
+
+            /*
+            |--------------------------------------------------------------------------
+            | Lab Test Receiving Record
+            |--------------------------------------------------------------------------
+            */
 
             $labTest = PurchaseOrderitemReceiving::where('vehical_id', $vehicleId)
                 ->where('customer_id', $customerId)
@@ -133,26 +264,50 @@ class LabController extends Controller
                 continue;
             }
 
+            /*
+            |--------------------------------------------------------------------------
+            | Purchase Order Item
+            |--------------------------------------------------------------------------
+            */
+
             $item = PurchaseOrderItem::find($poItemId);
 
             if (!$item) {
                 continue;
             }
 
+            /*
+            |--------------------------------------------------------------------------
+            | Work Order
+            |--------------------------------------------------------------------------
+            */
+
             $workorder = DB::table('work_orders_and_process')
                 ->where('po_item_id', $poItemId)
                 ->first();
 
+            /*
+            |--------------------------------------------------------------------------
+            | Size
+            |--------------------------------------------------------------------------
+            */
+
             $sizeName = Size::where('id', $item->size_id)
                 ->value('size_name');
 
-            $grade = Grade::find($item->grade_id);
+            /*
+            |--------------------------------------------------------------------------
+            | NEW GRADE TABLE
+            |--------------------------------------------------------------------------
+            | Primary key is gid, not id.
+            */
+
+            $grade = DB::table('grade')->where('id', $item->grade_id)->first();
 
             $customerName = Customer::where('id', $item->cust_id)
                 ->value('company_name');
 
             $productionId = $workorder->id ?? null;
-
 
             /*
             |--------------------------------------------------------------------------
@@ -171,130 +326,97 @@ class LabController extends Controller
 
                 $actualValues = $saved->actual_value;
 
-                $minValues = $saved->min_value;
-
-                $maxValues = $saved->max_value;
-
-                // Decode JSON if values are strings.
                 if (is_string($actualValues)) {
                     $actualValues = json_decode($actualValues, true);
                 }
 
-                if (is_string($minValues)) {
-                    $minValues = json_decode($minValues, true);
-                }
+                $actualValues = is_array($actualValues)
+                    ? $actualValues
+                    : [];
 
-                if (is_string($maxValues)) {
-                    $maxValues = json_decode($maxValues, true);
-                }
-
-                $actualValues = is_array($actualValues) ? $actualValues : [];
-                $minValues = is_array($minValues) ? $minValues : [];
-                $maxValues = is_array($maxValues) ? $maxValues : [];
-
-
-                // Actual Values.
                 foreach ($actualValues as $actual) {
 
-                    if (!isset($actual['property_id'])) {
+                    if (!is_array($actual)) {
                         continue;
                     }
 
-                    $propertyId = $actual['property_id'];
+                    /*
+                    * New format:
+                    * [
+                    *   'property_key' => 'cval',
+                    *   'value' => 0.20
+                    * ]
+                    */
 
-                    $propertyValues[$propertyId]['actual_value'] =
-                        $actual['value'] ?? null;
-                }
+                    $propertyKey = $actual['property_key'] ?? null;
 
+                    if ($propertyKey) {
 
-                // Min Values.
-                foreach ($minValues as $min) {
-
-                    if (!isset($min['property_id'])) {
-                        continue;
+                        $propertyValues[$propertyKey]['actual_value'] =
+                            $actual['value'] ?? null;
                     }
-
-                    $propertyId = $min['property_id'];
-
-                    $propertyValues[$propertyId]['min_value'] =
-                        $min['min_value'] ?? null;
-                }
-
-
-                // Max Values.
-                foreach ($maxValues as $max) {
-
-                    if (!isset($max['property_id'])) {
-                        continue;
-                    }
-
-                    $propertyId = $max['property_id'];
-
-                    $propertyValues[$propertyId]['max_value'] =
-                        $max['max_value'] ?? null;
                 }
             }
 
-
             /*
             |--------------------------------------------------------------------------
-            | Grade Reactions
+            | Prepare ALL Properties From NEW GRADE TABLE
             |--------------------------------------------------------------------------
             */
 
-            $gradeReactions = GradeReaction::with([
-                'property.gradeCategory',
-                'category'
-            ])
-            ->where('grade_id', $item->grade_id)
-            ->get();
+            $gradeProperties = [];
 
+            foreach ($gradePropertyMap as $key => $mapping) {
 
-            /*
-            |--------------------------------------------------------------------------
-            | Prepare Property Wise Data
-            |--------------------------------------------------------------------------
-            */
+                [$propertyName, $minColumn, $maxColumn, $unit] = $mapping;
 
-            $gradeProperties = $gradeReactions->map(
-                function ($reaction) use ($propertyValues) {
+                $minValue = ($grade && $minColumn)
+                    ? ($grade->{$minColumn} ?? null)
+                    : null;
 
-                    $property = $reaction->property;
+                $maxValue = ($grade && $maxColumn)
+                    ? ($grade->{$maxColumn} ?? null)
+                    : null;
 
-                    $propertyId = $reaction->property_id;
-
-                    $saved = $propertyValues[$propertyId] ?? [];
-
-                    return [
-
-                        'category_id' => $reaction->grade_category_id
-                            ?? $property?->category_id,
-
-                        'category_name' => $reaction->category?->name
-                            ?? $property?->gradeCategory?->name
-                            ?? 'Other',
-
-                        'property_id' => $propertyId,
-
-                        'property_name' => $property?->name ?? '-',
-
-                        'unit' => $property?->unit ?? '',
-
-                        'min_value' => $saved['min_value']
-                            ?? $reaction->min_value
-                            ?? null,
-
-                        'max_value' => $saved['max_value']
-                            ?? $reaction->max_value
-                            ?? null,
-
-                        'actual_value' => $saved['actual_value'] ?? null,
-
-                    ];
-
+                if (!$maxColumn && $grade && $minColumn) {
+                    $minValue = $grade->{$minColumn} ?? null;
                 }
-            )->values()->all();
 
+                $saved = $propertyValues[$key] ?? [];
+
+                /*
+                |--------------------------------------------------------------------------
+                | Yes / No Properties
+                |--------------------------------------------------------------------------
+                */
+
+                if ($unit === 'yes_no') {
+
+                    $minValue = (string) $minValue === '1'
+                        ? 'Yes'
+                        : 'No';
+
+                    $maxValue = null;
+                }
+
+                $gradeProperties[] = [
+
+                    'category_name' => $categoryMap[$key] ?? 'Other',
+
+                    'property_key' => $key,
+
+                    'property_name' => $propertyName,
+
+                    'unit' => $unit === 'yes_no' ? '' : $unit,
+
+                    'min_value' => $minValue,
+
+                    'max_value' => $maxValue,
+
+                    'actual_value' => $saved['actual_value'] ?? null,
+
+                ];
+            }
 
             /*
             |--------------------------------------------------------------------------
@@ -336,13 +458,18 @@ class LabController extends Controller
 
                 'grade_id' => $item->grade_id,
 
-                'grade_name' => $grade?->grade_name ?? '-',
+                // New grade table column is grade, not grade_name.
+                'grade_name' => $grade?->grade ?? '-',
 
-                'furnance_heat_no' => $labTest?->furnance_heat_no,
+                'grade_description' => $grade?->gradedesc ?? '-',
 
-                'genrated_heat_no' => $labTest?->genrated_heat_no,
+                'grade_type' => $grade?->gradetype ?? 0,
 
-                'lab_test' => $labTest?->lab_test,
+                'furnance_heat_no' => $labTest->furnance_heat_no,
+
+                'genrated_heat_no' => $labTest->genrated_heat_no,
+
+                'lab_test' => $labTest->lab_test,
 
                 'item_remarks' => $item->remarks,
 
@@ -356,197 +483,57 @@ class LabController extends Controller
 
             ];
         }
-        //pr($unloaderData);die;
+        //echo"<pre>";print_r($unloaderData);die;
         return view('lab.index', compact('unloaderData'));
     }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Save Actual Values and Final Values
-    |--------------------------------------------------------------------------
-    */
 
     /*public function store(Request $request)
     {
         echo"<pre>";print_r($request->all());die;
         $validated = $request->validate([
-            'stage' => ['required','in:actual,final'],
-            'purchase_order_item_id' => ['required','integer','min:1','exists:purchase_order_items,id'],
-            'values' => ['required','array','min:1'],
-            'values.*.property_id' => ['required','integer','min:1'],
-            'values.*.value' => ['required','numeric','min:0'],
-        ]);
-
-        DB::transaction(function () use ($validated) {
-
-            $purchaseOrderItem = PurchaseOrderItem::where('id', $validated['purchase_order_item_id'])->lockForUpdate()->firstOrFail();
-
-            if ($validated['stage'] === 'final') {
-
-                $workOrderId = DB::table('work_orders_and_process')->where('po_item_id', $validated['purchase_order_item_id'])->first();
-
-                if (!$workOrderId || empty($workOrderId->id)) {
-
-                    throw ValidationException::withMessages([
-                        'production_id' => 'Production ID not found.'
-                    ]);
-                }
-            }
-
-            $gradeProperties = GradeReaction::where('grade_id',$purchaseOrderItem->grade_id)->pluck('property_id')
-                ->map(fn ($id) => (int) $id)->unique()->values()->all();
-
-            if (empty($gradeProperties)) {
-                throw ValidationException::withMessages([
-                    'values' => 'No grade properties found.'
-                ]);
-            }
-            $submittedIds = collect($validated['values'])->pluck('property_id')->map(fn ($id) => (int) $id);
-
-            if ($submittedIds->unique()->count() !== $submittedIds->count()) {
-                throw ValidationException::withMessages([
-                    'values' => 'Duplicate properties are not allowed.'
-                ]);
-            }
-
-            foreach ($submittedIds as $propertyId) {
-                if (!in_array($propertyId, $gradeProperties, true)) {
-                    throw ValidationException::withMessages([
-                        'values' => 'Invalid property ID: ' . $propertyId
-                    ]);
-                }
-            }
-
-            $savedResults = LabResult::where('purchase_order_item_id',$purchaseOrderItem->id)
-                ->lockForUpdate()->get()->keyBy('property_id');
-
-            $assertCompleteSubmission = function ($expectedIds) use ($submittedIds) {
-                $expectedIds = collect($expectedIds);
-                $missingIds = $expectedIds->diff($submittedIds);
-                $unexpectedIds = $submittedIds->diff($expectedIds);
-
-                if ($missingIds->isNotEmpty()) {
-                    throw ValidationException::withMessages([
-                        'values' => 'Submit all unsaved property values.'
-                    ]);
-                }
-                if ($unexpectedIds->isNotEmpty()) {
-                    throw ValidationException::withMessages([
-                        'values' => 'Only unsaved property values can be submitted.'
-                    ]);
-                }
-            };
-
-            if ($validated['stage'] === 'actual') {
-
-                $pendingActualIds = collect($gradeProperties)
-                    ->filter(function ($propertyId) use ($savedResults) {
-                        $saved = $savedResults->get($propertyId);
-                        return !$saved || $saved->actual_value === null || $saved->actual_value === '';
-                    })
-                    ->values();
-
-                $assertCompleteSubmission($pendingActualIds);
-
-                foreach ($validated['values'] as $row) {
-
-                    $propertyId = (int) $row['property_id'];
-
-                    $existing = $savedResults->get($propertyId);
-                    if ($existing && $existing->actual_value !== null && $existing->actual_value !== '') {
-                        throw ValidationException::withMessages([
-                            'values' =>
-                                'Actual value already saved for property ID: '
-                                . $propertyId
-                        ]);
-                    }
-
-                    $labResult = $existing ?: new LabResult();
-                    $labResult->purchase_order_item_id = $purchaseOrderItem->id;
-                    $labResult->property_id = $propertyId;
-                    $labResult->actual_value = $row['value'];
-                    $labResult->save();
-                }
-                return;
-            }
-            if ($validated['stage'] === 'final') {
-
-                foreach ($gradeProperties as $propertyId) {
-
-                    $saved = $savedResults->get($propertyId);
-
-                    if (!$saved ||$saved->actual_value === null ||$saved->actual_value === '') {
-                        throw ValidationException::withMessages([
-                            'values' =>
-                                'First save all Actual Values.'
-                        ]);
-                    }
-                }
-
-                $pendingFinalIds = collect($gradeProperties)
-                    ->filter(function ($propertyId) use ($savedResults) {
-                        $saved = $savedResults->get($propertyId);
-
-                        return !$saved ||$saved->final_value === null ||$saved->final_value === '';
-                    })->values();
-
-                $assertCompleteSubmission($pendingFinalIds);
-
-                foreach ($validated['values'] as $row) {
-
-                    $propertyId = (int) $row['property_id'];
-                    $labResult = $savedResults->get($propertyId);
-                    if (!$labResult) {
-                        throw ValidationException::withMessages([
-                            'values' => 'Actual value not found.'
-                        ]);
-                    }
-                    if ($labResult->final_value !== null && $labResult->final_value !== '') {
-                        throw ValidationException::withMessages([
-                            'values' =>
-                                'Final value already saved for property ID: '
-                                . $propertyId
-                        ]);
-                    }
-                    $labResult->final_value = $row['value'];
-                    $labResult->save();
-                }
-            }
-        });
-
-        return response()->json([
-            'success' => true,
-            'message' => $validated['stage'] === 'actual' ? 'Actual values saved successfully.' : 'Final values saved successfully.',
-        ]);
-    }*/
-
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
             'stage' => ['required', 'in:actual,final'],
             'formlist' => ['required'],
-            'purchase_order_item_id' => ['required', 'integer', 'min:1', 'exists:purchase_order_items,id'],
+            'purchase_order_item_id' => [
+                'required',
+                'integer',
+                'min:1',
+                'exists:purchase_order_items,id'
+            ],
             'values' => ['required', 'array', 'min:1'],
             'values.*.property_id' => ['required', 'integer', 'min:1'],
             'values.*.value' => ['required', 'numeric', 'min:0'],
         ]);
 
         try {
+
             DB::beginTransaction();
 
             if ($validated['stage'] == 'actual') {
 
                 if ($validated['formlist'] != 'Material In') {
                     DB::rollBack();
-                    return response()->json(['success' => false, 'message' => 'Invalid Formlist.'], 422);
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Invalid Formlist.'
+                    ], 422);
                 }
 
-                $receiving = DB::table('poitem_receiving')->where('purchase_order_item_id', $validated['purchase_order_item_id'])->first();
+                // Get PO Receiving Record
+                $receiving = DB::table('poitem_receiving')
+                    ->where(
+                        'purchase_order_item_id',
+                        $validated['purchase_order_item_id']
+                    )
+                    ->first();
 
                 if (!$receiving) {
                     DB::rollBack();
-                    return response()->json(['success' => false, 'message' => 'PO Receiving record not found.'], 404);
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'PO Receiving record not found.'
+                    ], 404);
                 }
 
                 $propertyIds = [];
@@ -559,23 +546,39 @@ class LabController extends Controller
 
                     $propertyId = $value['property_id'];
 
+                    // Get Grade Reactions According to Grade & Property
                     $reactions = DB::table('grade_reactions')
                         ->where('grade_id', $receiving->grade_id)
                         ->where('property_id', $propertyId)
                         ->get();
 
                     if ($reactions->isEmpty()) {
+
                         DB::rollBack();
-                        return response()->json(['success' => false, 'message' => "Grade reaction not found for property ID: {$propertyId}"], 422);
+
+                        return response()->json([
+                            'success' => false,
+                            'message' => "Grade reaction not found for property ID: {$propertyId}"
+                        ], 422);
                     }
+
+                    // Get Unique Grade Category IDs for Current Property
+                    $currentGradeCategoryIds = $reactions
+                        ->pluck('grade_category_id')
+                        ->unique()
+                        ->values()
+                        ->toArray();
 
                     $propertyIds[] = $propertyId;
 
+                    // Actual Values with Grade Category ID
                     $actualValues[] = [
                         'property_id' => $propertyId,
+                        'grade_category_id' => $currentGradeCategoryIds,
                         'value' => $value['value']
                     ];
 
+                    // Store Grade Category IDs
                     foreach ($reactions as $reaction) {
 
                         $gradeCategoryIds[] = $reaction->grade_category_id;
@@ -592,26 +595,32 @@ class LabController extends Controller
                     }
                 }
 
+                // Remove Duplicate IDs
                 $propertyIds = array_values(array_unique($propertyIds));
+
                 $gradeCategoryIds = array_values(array_unique($gradeCategoryIds));
 
+                // Insert Lab Results
                 DB::table('lab_results')->insert([
                     'cust_id' => $receiving->customer_id,
                     'purchase_order_item_id' => $validated['purchase_order_item_id'],
                     'size_id' => $receiving->size_id,
                     'grade_id' => $receiving->grade_id,
-                    'grade_category_id' => json_encode($gradeCategoryIds),
-                    'property_id' => json_encode($propertyIds),
+
                     'actual_value' => json_encode($actualValues),
-                    'min_value' => json_encode($minValues),
-                    'max_value' => json_encode($maxValues),
+
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
 
             } else {
+
                 DB::rollBack();
-                return response()->json(['success' => false, 'message' => 'Final stage logic is not implemented yet.'], 422);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Final stage logic is not implemented yet.'
+                ], 422);
             }
 
             DB::commit();
@@ -622,6 +631,7 @@ class LabController extends Controller
             ]);
 
         } catch (\Throwable $e) {
+
             DB::rollBack();
 
             return response()->json([
@@ -630,6 +640,114 @@ class LabController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
+    }*/
+
+
+public function store(Request $request)
+{
+    $validated = $request->validate([
+        'stage' => ['required', 'in:actual,final'],
+        'formlist' => ['required'],
+        'purchase_order_item_id' => [
+            'required',
+            'integer',
+            'min:1',
+            'exists:purchase_order_items,id'
+        ],
+        'values' => ['required', 'array', 'min:1'],
+
+        'values.*.property_key' => ['required', 'string'],
+        'values.*.property_name' => ['nullable', 'string'],
+        'values.*.unit' => ['nullable', 'string'],
+        'values.*.min_value' => ['nullable'],
+        'values.*.max_value' => ['nullable'],
+        'values.*.actual_value' => ['required', 'numeric', 'min:0'],
+    ]);
+
+    try {
+
+        DB::beginTransaction();
+
+        if ($validated['stage'] !== 'actual') {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Final stage logic is not implemented yet.'
+            ], 422);
+        }
+
+        if ($validated['formlist'] != 'Material In') {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid Formlist.'
+            ], 422);
+        }
+
+        // Get PO Receiving Record
+        $receiving = DB::table('poitem_receiving')
+            ->where(
+                'purchase_order_item_id',
+                $validated['purchase_order_item_id']
+            )
+            ->first();
+
+        if (!$receiving) {
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'PO Receiving record not found.'
+            ], 404);
+        }
+
+        // Prepare actual values JSON
+        $actualValues = [];
+
+        foreach ($validated['values'] as $value) {
+
+            $actualValues[] = [
+                'property_key' => $value['property_key'],
+                'property_name' => $value['property_name'] ?? '',
+                'unit' => $value['unit'] ?? '',
+                'min_value' => $value['min_value'] ?? '',
+                'max_value' => $value['max_value'] ?? '',
+                'actual_value' => $value['actual_value']
+            ];
+
+        }
+
+        // Save Lab Results
+        DB::table('lab_results')->insert([
+            'cust_id' => $receiving->customer_id,
+            'purchase_order_item_id' => $validated['purchase_order_item_id'],
+            'size_id' => $receiving->size_id,
+            'grade_id' => $receiving->grade_id,
+            'actual_value' => json_encode($actualValues),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::commit();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Actual values saved successfully.'
+        ]);
+
+    } catch (\Throwable $e) {
+
+        DB::rollBack();
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Something went wrong.',
+            'error' => $e->getMessage()
+        ], 500);
     }
+}
+
 
 }

@@ -20,3 +20,5 @@ Route::match(['get', 'post'], '/grade_properties/add', [GradeController::class, 
 // create new route for grade composition properties min and max values
 Route::get('/grade_properties/min_max', [GradeController::class, 'grade_min_max'])->name('grade_min_max');
 Route::match(['get', 'post'], '/grade_properties/min_max_add', [GradeController::class, 'grade_add'])->name('grade_add');
+
+Route::match(['get', 'post'],'/grades/add-with-specs/{gradeid?}',[GradeController::class, 'addWithSpecs'])->name('grades.add_with_specs');

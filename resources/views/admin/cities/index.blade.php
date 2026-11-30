@@ -63,7 +63,7 @@
 		                    		@if(@$type == 'trash')
 		                    			@if(Permission::hasPermission('cities', 'update'))
 	                    				<li>
-	                    					<a class="dropdown-item" href="javascript:;" 
+	                    					<a class="dropdown-item" href="javascript:;"
 	                    		        	onclick="bulk_actions('{{ route('admin.cities.bulkActions', ['action' => 'restore']) }}', 'restore');">
 	                    						<i class="fas fa-trash-restore text-info"></i>
 	                    						<span class="status">Restore</span>
@@ -73,7 +73,7 @@
 
 	                    				@if(Permission::hasPermission('cities', 'delete'))
 	            						<li>
-	            							<a class="dropdown-item" href="javascript:;" 
+	            							<a class="dropdown-item" href="javascript:;"
 	            				        	onclick="bulk_actions('{{ route('admin.cities.bulkActions', ['action' => 'trash_delete']) }}', 'trash_delete');">
 	            								<i class="fas fa-times text-danger"></i>
 	            								<span class="status">Delete</span>
@@ -83,14 +83,14 @@
             						@else
 			                    		@if(Permission::hasPermission('cities', 'update'))
 			                    		<li>
-			                    			<a class="dropdown-item" href="javascript:;" 
+			                    			<a class="dropdown-item" href="javascript:;"
 			                            	onclick="bulk_actions('{{ route('admin.cities.bulkActions', ['action' => 'active']) }}', 'active');">
 			                    				<i class="fas fa-circle text-success"></i>
 			                    				<span class="status">Publish</span>
 			                    			</a>
 			                    		</li>
 			                    		<li>
-			                    			<a class="dropdown-item" href="javascript:;" 
+			                    			<a class="dropdown-item" href="javascript:;"
 			                            	onclick="bulk_actions('{{ route('admin.cities.bulkActions', ['action' => 'inactive']) }}', 'inactive');">
 			                    				<i class="fas fa-circle text-danger"></i>
 			                    				<span class="status">Unpublish</span>
@@ -101,7 +101,7 @@
 			                    		@if(Permission::hasPermission('cities', 'delete'))
 			                    		<div class="dropdown-divider"></div>
 			                    		<li>
-			                    			<a class="dropdown-item" href="javascript:;" 
+			                    			<a class="dropdown-item" href="javascript:;"
 			                            	onclick="bulk_actions('{{ route('admin.cities.bulkActions', ['action' => 'delete']) }}', 'delete');">
 			                    				<i class="fas fa-times text-danger"></i>
 			                    				<span class="status">Delete</span>
@@ -203,7 +203,7 @@
 			                        </td>
 									@endif
 				            	</tbody>
-								
+
 								<tfoot>
 			                        <tr>
 			                            <th align="left" colspan="20">
@@ -211,7 +211,7 @@
 			                            </th>
 			                        </tr>
 			                    </tfoot>
-			                    
+
 							</table>
 						</div>
 					</div>
