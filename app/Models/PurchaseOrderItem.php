@@ -89,4 +89,9 @@ class PurchaseOrderItem extends Model
             'id'
         );
     }
+
+    public function workOrderProcesses()
+    {
+        return $this->hasMany(WorkOrderProcess::class, 'po_item_id');
+    }
 }

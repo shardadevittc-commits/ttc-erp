@@ -45,6 +45,11 @@ class GateAndGaadi extends Model
         return $this->hasMany(DispatchMaterial::class, 'gate_id', 'id');
     }
 
+    public function invoice()
+    {
+        return $this->hasOne(Invoice::class, 'gate_id');
+    }
+
     public function entrySecurity()
     {
         return $this->belongsTo(User::class, 'created_by', 'id');

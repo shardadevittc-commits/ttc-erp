@@ -8,11 +8,11 @@
         </button>
 
         <!-- Dash UI Search Bar -->
-        <div class="header-search-wrap d-none d-md-block">
+       {{--  <div class="header-search-wrap d-none d-md-block">
             <i class="fa-solid fa-magnifying-glass search-icon"></i>
             <input type="search" class="header-search-input" placeholder="Search modules, trucks, heats, challans...">
             <span class="shortcut-badge">⌘K</span>
-        </div>
+        </div> --}}
     </div>
 
     <!-- Right Action Controls -->
@@ -92,6 +92,15 @@
                         <span style="color: #6b7280; font-weight: 500;"><i class="fa-solid fa-clock-rotate-left me-2" style="color: #9ca3af; width: 16px;"></i>Last Login</span>
                         <span class="fw-semibold" style="color: #111827;">{{ now()->format('Y-m-d H:i') }}</span>
                     </div>
+                    <div class="d-flex justify-content-between profile-dropdown-item">
+                        <form action="{{ route('logout') }}" method="POST" class="m-0">
+                            @csrf
+                            <button type="submit" class="btn-logout" title="Sign out of system">
+                                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                                <span class="d-none d-sm-inline">Logout</span>
+                            </button>
+                        </form>
+                    </div>
                 </div>
 
                 <div style="margin-top: 18px; background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.1); border-radius: 8px; padding: 10px 14px; font-size: 0.75rem; color: #059669; display: flex; align-items: center; justify-content: center; font-weight: 500;">
@@ -101,12 +110,12 @@
             </div>
         </div>
         <!-- Logout Button -->
-        <form action="{{ route('logout') }}" method="POST" class="m-0">
+        {{-- <form action="{{ route('logout') }}" method="POST" class="m-0">
             @csrf
             <button type="submit" class="btn-logout" title="Sign out of system">
                 <i class="fa-solid fa-arrow-right-from-bracket"></i>
                 <span class="d-none d-sm-inline">Logout</span>
             </button>
-        </form>
+        </form> --}}
     </div>
 </header>

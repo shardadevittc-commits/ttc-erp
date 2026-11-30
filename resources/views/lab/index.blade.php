@@ -101,6 +101,11 @@
                                     data-item="{{ json_encode($item, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) }}">
                                     <i class="fas fa-eye"></i> View
                                 </button>
+                                @if(!empty($item['initial_lab_id']))
+                                    <a href="{{ route('lab.finished.index', $item['initial_lab_id']) }}" class="btn btn-sm btn-success">
+                                        <i class="fas fa-vial"></i> Final Lab
+                                    </a>
+                                @endif
                             </td>
                         </tr>
                     @empty
@@ -601,6 +606,8 @@ function renderAdditionalDetails(item) {
         ['Production ID', 'production_id'],
         ['PO Item Qty', 'po_item_qty'],
         ['Received Qty', 'received_qty'],
+        ['Total Received for PO Item', 'total_received_qty'],
+        ['Total Sent for Production', 'total_production_sent_qty'],
         ['Order Price', 'order_price'],
         ['Received Price', 'received_price'],
         ['Furnace Heat No.', 'furnance_heat_no'],

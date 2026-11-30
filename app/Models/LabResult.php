@@ -9,6 +9,7 @@ class LabResult extends Model
     protected $table = 'lab_results';
 
     protected $fillable = [
+        'parent_id',
         'vehicle_id',
         'weight_id',
         'formlist',
@@ -19,7 +20,13 @@ class LabResult extends Model
         'grade_category_id',
         'property_id',
         'actual_value',
+        'min_value',
+        'max_value',
         'final_value',
+        'workorder_id',
+        'saleorder_item_id',
+        'finished_material_weight',
+        'created_by',
     ];
 
     // protected $casts = [
@@ -47,5 +54,35 @@ class LabResult extends Model
             GradeProperty::class,
             'property_id'
         );
+    }
+
+    public function initialLab()
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    public function finishedLabs()
+    {
+        return $this->hasMany(self::class, 'parent_id');
+    }
+
+    public function purchaseOrderItem()
+    {
+        return $this->belongsTo(PurchaseOrderItem::class, 'purchase_order_item_id');
+    }
+
+    public function workOrderProcess()
+    {
+        return $this->belongsTo(WorkOrderProcess::class, 'workorder_id');
+    }
+
+    public function saleOrderItem()
+    {
+        return $this->belongsTo(SaleOrderItem::class, 'saleorder_item_id');
+    }
+
+    public function createdBy()
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 }
