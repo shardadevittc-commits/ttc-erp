@@ -205,7 +205,7 @@
                                     <span>Grades</span>
                                 </a>
                             </li>
-                            <li class="submenu-item">
+                            {{-- <li class="submenu-item">
                                 <a href="{{ route('grades.composition') }}" class="submenu-link {{ request()->routeIs('grades.composition*') ? 'active' : '' }}">
                                     <span class="submenu-dot"></span>
                                     <span>Grade Compositions</span>
@@ -222,7 +222,7 @@
                                     <span class="submenu-dot"></span>
                                     <span>Grade Min/Max Values</span>
                                 </a>
-                            </li>
+                            </li> --}}
                             <li class="submenu-item">
                                 <a href="{{ route('units') }}" class="submenu-link {{ request()->routeIs('units*') ? 'active' : '' }}">
                                     <span class="submenu-dot"></span>

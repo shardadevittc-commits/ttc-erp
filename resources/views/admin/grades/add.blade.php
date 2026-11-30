@@ -10,10 +10,10 @@
                 <li class="breadcrumb-item active text-danger fw-semibold" aria-current="page">Add Grade</li>
             </ol>
         </nav>
-    </div> 
+    </div>
 
     <div class="page-header">
-        
+
         <div class="page-header__inner">
             <div class="page-header__content">
                 <div class="page-header__title">

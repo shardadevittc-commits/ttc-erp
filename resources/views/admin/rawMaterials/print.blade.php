@@ -1,558 +1,1118 @@
 
 @extends('layouts.app')
 
-@section('title', 'Raw Materials Print View')
+@section('title', 'Work Test Certificate')
 
 @section('content')
 
-<style>
-    * {
-        box-sizing: border-box;
+@php
+
+    $branch = $branch ?? \App\Models\Branch::first();
+
+    $labResults = collect($labResults ?? []);
+
+    /*
+    |--------------------------------------------------------------------------
+    | JSON DECODE HELPER
+    |--------------------------------------------------------------------------
+    */
+
+    $decodeJson = function ($json) {
+
+        if (is_array($json)) {
+            return $json;
+        }
+
+        if (is_object($json)) {
+            return (array) $json;
+        }
+
+        if (empty($json)) {
+            return [];
+        }
+
+        return json_decode($json, true) ?? [];
+    };
+
+    /*
+    |--------------------------------------------------------------------------
+    | DYNAMIC CATEGORY LIST
+    |--------------------------------------------------------------------------
+    */
+
+    $categories = $labResults
+        ->groupBy('category_id')
+        ->map(function ($records, $categoryId) {
+
+            $record = $records->first();
+
+            return [
+                'id' => (int) $categoryId,
+                'name' => $record->composition_name ?? 'N/A',
+            ];
+
+        })
+        ->sortKeys()
+        ->values();
+
+    /*
+    |--------------------------------------------------------------------------
+    | DYNAMIC PROPERTY LIST
+    |--------------------------------------------------------------------------
+    */
+
+    $allProperties = $labResults
+        ->unique('property_id')
+        ->sortBy('property_id')
+        ->values();
+
+    /*
+    |--------------------------------------------------------------------------
+    | CATEGORY WISE ACTUAL / MIN / MAX VALUE MAPPING
+    |--------------------------------------------------------------------------
+    */
+
+    $categoryActualMaps = [];
+
+    $categoryMinMaps = [];
+
+    $categoryMaxMaps = [];
+
+    foreach ($categories as $category) {
+
+        $categoryId = (int) $category['id'];
+
+        $categoryRecords = $labResults->where(
+            'category_id',
+            $categoryId
+        );
+
+        foreach ($categoryRecords as $record) {
+
+            $actualData = $decodeJson($record->actual_value ?? '[]');
+
+            $minData = $decodeJson($record->min_value ?? '[]');
+
+            $maxData = $decodeJson($record->max_value ?? '[]');
+
+            /*
+            |--------------------------------------------------------------------------
+            | ACTUAL VALUE
+            |--------------------------------------------------------------------------
+            */
+
+            foreach ($actualData as $item) {
+
+                $propertyId = (int) ($item['property_id'] ?? 0);
+
+                $gradeCategoryIds = $item['grade_category_id'] ?? [];
+
+                if (!is_array($gradeCategoryIds)) {
+                    $gradeCategoryIds = [$gradeCategoryIds];
+                }
+
+                $gradeCategoryIds = array_map(
+                    'intval',
+                    $gradeCategoryIds
+                );
+
+                if (
+                    $propertyId > 0 &&
+                    in_array($categoryId, $gradeCategoryIds, true)
+                ) {
+
+                    $categoryActualMaps[$categoryId][$propertyId] =
+                        $item['value'] ?? '-';
+
+                }
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | MIN VALUE
+            |--------------------------------------------------------------------------
+            */
+
+            foreach ($minData as $item) {
+
+                $propertyId = (int) ($item['property_id'] ?? 0);
+
+                if ($propertyId > 0) {
+
+                    $categoryMinMaps[$categoryId][$propertyId] =
+                        $item['min_value'] ?? '-';
+
+                }
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | MAX VALUE
+            |--------------------------------------------------------------------------
+            */
+
+            foreach ($maxData as $item) {
+
+                $propertyId = (int) ($item['property_id'] ?? 0);
+
+                if ($propertyId > 0) {
+
+                    $categoryMaxMaps[$categoryId][$propertyId] =
+                        $item['max_value'] ?? '-';
+
+                }
+            }
+        }
     }
 
-    .report-wrapper {
-        max-width: 1100px;
-        margin: 15px auto;
+    /*
+    |--------------------------------------------------------------------------
+    | DATE AND QUANTITY
+    |--------------------------------------------------------------------------
+    */
+
+    $issuedDate = $issuedDate ?? now()->format('d-m-Y');
+
+    $totalQuantity = $totalQuantity ??
+        (float) ($unloadWeight->received_qty ?? 0);
+
+    /*
+    |--------------------------------------------------------------------------
+    | LOGO
+    |--------------------------------------------------------------------------
+    */
+
+    $logoUrl = '';
+
+    if (!empty($branch->logo)) {
+
+        $logoUrl = filter_var(
+            $branch->logo,
+            FILTER_VALIDATE_URL
+        )
+            ? $branch->logo
+            : asset('storage/' . ltrim($branch->logo, '/'));
+
+    }
+
+@endphp
+
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background: #f3f5f8;
+    font-family: "Arial", "Helvetica", sans-serif;
+    color: #202b38;
+}
+
+/* MAIN WRAPPER */
+
+.tc-wrapper {
+    max-width: 1400px;
+    margin: 22px auto;
+}
+
+/* TOOLBAR */
+
+.tc-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.tc-toolbar h4 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #183b56;
+    letter-spacing: .3px;
+}
+
+.tc-print-btn {
+    background: #176b87;
+    color: #fff;
+    border: none;
+    padding: 11px 25px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.tc-print-btn:hover {
+    background: #124f65;
+}
+
+/* PAPER */
+
+.tc-paper {
+    background: #fff;
+    padding: 30px 32px;
+    border: 1px solid #dce1e8;
+    box-shadow: 0 3px 18px rgba(0,0,0,.07);
+}
+
+/* COMPANY HEADER */
+
+.tc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 25px;
+}
+
+.tc-left {
+    width: 20%;
+}
+
+.tc-logo {
+    width: 160px;
+    max-height: 110px;
+    object-fit: contain;
+}
+
+.tc-company {
+    width: 80%;
+    text-align: right;
+}
+
+.tc-company h2 {
+    font-size: 27px;
+    font-weight: 800;
+    margin: 0 0 10px;
+    color: #183b56;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    line-height: 1.3;
+}
+
+.tc-company p {
+    margin: 5px 0;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.tc-company .tc-address {
+    font-size: 15px !important;
+    font-weight: 700;
+}
+
+.tc-company .tc-certificate-heading {
+    font-size: 13px !important;
+    font-weight: 800;
+    letter-spacing: .3px;
+}
+
+.tc-divider {
+    border: none;
+    border-top: 2px solid #183b56;
+    margin: 15px 0;
+}
+
+/* CERTIFICATE TITLE */
+
+.tc-title {
+    text-align: center;
+    font-size: 23px;
+    font-weight: 800;
+    margin: 20px 0;
+    color: #183b56;
+    letter-spacing: 1.5px;
+}
+
+/* CUSTOMER DETAILS */
+
+.tc-customer {
+    display: flex;
+    justify-content: space-between;
+    gap: 30px;
+    margin: 22px 0;
+    padding: 18px 22px;
+    background: #f7f9fb;
+    border: 1px solid #dce4eb;
+    border-radius: 5px;
+}
+
+.tc-customer > div {
+    flex: 1;
+}
+
+.tc-customer p {
+    margin: 9px 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #263445;
+}
+
+.tc-customer strong {
+    color: #183b56;
+    font-weight: 700;
+}
+
+/* SECTION HEADING */
+
+.tc-section-heading {
+    font-size: 16px;
+    font-weight: 800;
+    color: #183b56;
+    border-left: 5px solid #176b87;
+    padding: 12px 15px;
+    margin: 24px 0 12px;
+    background: #f0f5f8;
+    letter-spacing: .5px;
+}
+
+/* TABLE */
+
+.tc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    table-layout: auto;
+}
+
+.tc-table th,
+.tc-table td {
+    border: 1px solid #8996a3;
+    padding: 11px 7px;
+    text-align: center;
+    font-size: 12px;
+    color: #263445;
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+    line-height: 1.5;
+}
+
+/* TABLE FIRST HEADER */
+
+.tc-table thead tr:first-child th {
+    background: #183b56;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 13px 6px;
+    letter-spacing: .3px;
+}
+
+/* TABLE SECOND HEADER */
+
+.tc-table thead tr:nth-child(2) th {
+    background: #dceaf1;
+    color: #183b56;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 11px 6px;
+}
+
+/* TABLE BODY */
+
+.tc-table tbody td,
+.tc-table tbody th {
+    background: #fff;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.tc-table tbody tr:nth-child(even) td {
+    background: #f7f9fb;
+}
+
+/* CATEGORY */
+
+.tc-table .category-name {
+    background: #edf3f6 !important;
+    color: #183b56;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    letter-spacing: .3px;
+}
+
+/* MIN MAX ACTUAL VALUES */
+
+.tc-value-box {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    text-align: left;
+    min-width: 75px;
+}
+
+.tc-value-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.tc-value-label {
+    font-weight: 800;
+}
+
+.tc-min {
+    color: #198754;
+}
+
+.tc-max {
+    color: #dc3545;
+}
+
+.tc-actual {
+    color: #183b56;
+}
+
+.tc-value-number {
+    font-weight: 700;
+    color: #263445;
+}
+
+/* TOTAL */
+
+.tc-table .tc-total td {
+    background: #e7eef3 !important;
+    font-size: 13px;
+    font-weight: 800;
+    color: #183b56;
+    padding: 13px 7px;
+}
+
+/* FOOTER */
+
+.tc-footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 28px;
+    padding: 18px 22px;
+    gap: 20px;
+    background: #f7f9fb;
+    border: 1px solid #dce4eb;
+}
+
+.tc-footer p {
+    font-size: 14px;
+    margin: 8px 0;
+    color: #263445;
+}
+
+/* NOTES */
+
+.tc-notes {
+    text-align: center;
+    margin-top: 25px;
+    font-size: 13px;
+    font-weight: 600;
+    font-style: italic;
+    line-height: 1.8;
+}
+
+/* SIGNATURE */
+
+.tc-signature {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 70px;
+    gap: 25px;
+    page-break-inside: avoid;
+}
+
+.tc-signature-box {
+    width: 30%;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.tc-signature-line {
+    border-top: 1px solid #000;
+    margin-bottom: 10px;
+}
+
+/* PRINT SETTINGS */
+
+@media print {
+
+    @page {
+        size: A4 landscape;
+        margin: 7mm;
+    }
+
+    html,
+    body {
+        width: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        color: #000 !important;
         font-family: Arial, sans-serif;
     }
 
-    .report-toolbar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 15px;
+    .no-print,
+    header,
+    nav,
+    .sidebar,
+    .main-sidebar,
+    .main-header,
+    footer {
+        display: none !important;
     }
 
-    .report-toolbar h4 {
-        font-size: 20px;
-        font-weight: 700;
-        color: #183653;
-        margin: 0;
+    .container-fluid {
+        margin: 0 !important;
+        padding: 0 !important;
     }
 
-    .print-btn {
-        background: #16834a;
-        color: #fff;
-        border: none;
-        padding: 10px 22px;
-        border-radius: 5px;
-        font-weight: 600;
-        cursor: pointer;
-    }
-
-    .report-card {
-        background: #fff;
-        border: 1px solid #dce3eb;
-        border-radius: 7px;
-        overflow: hidden;
-    }
-
-    /* Header */
-
-    .report-header {
-        background: #183653;
-        color: white;
-        padding: 20px 28px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-
-    .report-header h2 {
-        font-size: 21px;
-        font-weight: 800;
-        margin: 0 0 5px;
-        letter-spacing: .5px;
-    }
-
-    .report-header p {
-        font-size: 11px;
-        color: #d6e4f1;
-        margin: 0;
-    }
-
-    .report-label {
-        border: 1px solid #a9c2d9;
-        padding: 7px 13px;
-        font-size: 11px;
-        font-weight: 700;
-        border-radius: 4px;
-    }
-
-    .report-body {
-        padding: 22px 28px;
-    }
-
-    /* Details */
-
-    .section-title {
-        font-size: 14px;
-        font-weight: 800;
-        color: #183653;
-        border-bottom: 2px solid #e5ebf1;
-        padding-bottom: 8px;
-        margin-bottom: 13px;
-    }
-
-    .info-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
-        margin-bottom: 18px;
-    }
-
-    .info-item {
-        background: #f5f8fb;
-        border: 1px solid #e4eaf0;
-        border-left: 3px solid #3578bd;
-        padding: 10px 13px;
-        border-radius: 4px;
-    }
-
-    .info-item label {
-        display: block;
-        font-size: 10px;
-        color: #748398;
-        font-weight: 700;
-        text-transform: uppercase;
-        margin-bottom: 4px;
-    }
-
-    .info-item .value {
-        color: #24364b;
-        font-size: 13px;
-        font-weight: 700;
-        overflow-wrap: anywhere;
-    }
-
-    /* Quantity */
-
-    .quantity-box {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        background: #edf7f1;
-        border: 1px solid #cce8d6;
-        border-left: 4px solid #16834a;
-        border-radius: 5px;
-        padding: 11px 16px;
-        margin-bottom: 20px;
-    }
-
-    .quantity-box span {
-        font-size: 12px;
-        color: #537361;
-        font-weight: 700;
-        text-transform: uppercase;
-    }
-
-    .quantity-box strong {
-        font-size: 19px;
-        color: #16834a;
-    }
-
-    /* Composition */
-
-    .composition-heading {
-        font-size: 14px;
-        font-weight: 800;
-        color: #183653;
-        border-bottom: 2px solid #e5ebf1;
-        padding-bottom: 8px;
-        margin-bottom: 12px;
-    }
-
-    .composition-table {
+    .tc-wrapper {
         width: 100%;
-        border-collapse: collapse;
-        table-layout: fixed;
-        margin-bottom: 15px;
+        max-width: 100%;
+        margin: 0;
     }
 
-    .composition-table thead {
+    .tc-paper {
+        padding: 5px;
+        border: none;
+        box-shadow: none;
+    }
+
+    .tc-company h2 {
+        font-size: 22px !important;
+    }
+
+    .tc-company p {
+        font-size: 10px !important;
+    }
+
+    .tc-title {
+        font-size: 18px !important;
+        margin: 12px 0;
+    }
+
+    .tc-customer {
+        padding: 10px 14px;
+        margin: 12px 0;
+    }
+
+    .tc-customer p {
+        font-size: 10px !important;
+        margin: 5px 0;
+    }
+
+    .tc-section-heading {
+        font-size: 12px !important;
+        padding: 8px 10px;
+        margin: 12px 0 8px;
+    }
+
+    .tc-table {
+        width: 100%;
+        page-break-inside: auto;
+    }
+
+    .tc-table thead {
         display: table-header-group;
     }
 
-    .composition-table thead th {
-        background: #183653;
-        color: #fff;
-        padding: 9px 10px;
-        font-size: 11px;
-        text-transform: uppercase;
-        border: 1px solid #183653;
-        text-align: left;
-        overflow-wrap: anywhere;
-    }
-
-    .composition-table tbody td {
-        padding: 8px 10px;
-        border: 1px solid #dfe6ed;
-        font-size: 12px;
-        color: #35465a;
-        overflow-wrap: anywhere;
-        word-break: break-word;
-    }
-
-    .composition-table tbody tr:nth-child(even) {
-        background: #f3f7fb;
-    }
-
-    .sr-badge {
-        background: #e8f1fa;
-        color: #183653;
-        padding: 3px 7px;
-        border-radius: 3px;
-        font-weight: 700;
-    }
-
-    .property-value {
-        color: #16834a;
-        font-weight: 800;
-    }
-
-    .no-data {
-        padding: 18px;
-        text-align: center;
-        background: #f8fafc;
-        border: 1px dashed #ccd5df;
-        color: #8290a0;
-        font-size: 13px;
-        margin-bottom: 15px;
-    }
-
-    /* Signatures */
-
-    .signature-section {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 35px;
-        margin-top: 45px;
-        padding: 20px 28px 25px;
+    .tc-table tr {
         page-break-inside: avoid;
         break-inside: avoid;
     }
 
-    .signature-box {
-        text-align: center;
-        font-size: 12px;
-        color: #34445a;
-        font-weight: 700;
+    .tc-table th,
+    .tc-table td {
+        font-size: 9px !important;
+        padding: 7px 4px !important;
+        border: 1px solid #000 !important;
+        line-height: 1.3;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
     }
 
-    .signature-line {
-        border-top: 1px solid #8793a0;
+    .tc-table thead tr:first-child th {
+        background: #183b56 !important;
+        color: #fff !important;
+    }
+
+    .tc-table thead tr:nth-child(2) th {
+        background: #dceaf1 !important;
+        color: #183b56 !important;
+    }
+
+    .tc-table .category-name {
+        background: #edf3f6 !important;
+        color: #183b56 !important;
+    }
+
+    .tc-table .tc-total td {
+        background: #e7eef3 !important;
+        font-size: 10px !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    /* MIN MAX ACTUAL PRINT */
+
+    .tc-value-box {
+        gap: 3px !important;
+    }
+
+    .tc-value-row {
+        font-size: 8px !important;
+        line-height: 1.4 !important;
+        gap: 4px !important;
+    }
+
+    .tc-min {
+        color: #198754 !important;
+    }
+
+    .tc-max {
+        color: #dc3545 !important;
+    }
+
+    .tc-actual {
+        color: #183b56 !important;
+    }
+
+    .tc-value-number {
+        color: #000 !important;
+    }
+
+    .tc-footer {
+        padding: 10px 14px;
+        margin-top: 15px;
+    }
+
+    .tc-footer p {
+        font-size: 10px !important;
+    }
+
+    .tc-signature {
         margin-top: 45px;
-        margin-bottom: 8px;
     }
 
-    .report-footer {
-        text-align: center;
-        background: #f4f7fa;
-        border-top: 1px solid #e1e7ee;
-        padding: 9px;
-        font-size: 10px;
-        color: #8190a0;
+    .tc-signature-box {
+        font-size: 10px !important;
     }
 
-    @media(max-width: 600px) {
-        .info-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .report-body {
-            padding: 15px;
-        }
-
-        .report-label {
-            display: none;
-        }
-    }
-
-    /* PRINT */
-
-    @media print {
-
-        @page {
-            size: A4 portrait;
-            margin: 8mm;
-        }
-
-        html, body {
-            width: 100%;
-            margin: 0 !important;
-            padding: 0 !important;
-            background: #fff !important;
-        }
-
-        .no-print,
-        header,
-        nav,
-        .sidebar,
-        .main-sidebar,
-        .main-header,
-        footer {
-            display: none !important;
-        }
-
-        .container-fluid {
-            padding: 0 !important;
-            margin: 0 !important;
-        }
-
-        .report-wrapper {
-            width: 100%;
-            max-width: 100%;
-            margin: 0;
-        }
-
-        .report-card {
-            border: none;
-            border-radius: 0;
-            overflow: visible;
-            box-shadow: none;
-        }
-
-        .report-header,
-        .composition-table thead th,
-        .info-item,
-        .quantity-box,
-        .report-footer {
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-        }
-
-        .report-body {
-            padding: 15px 10px;
-        }
-
-        .composition-table {
-            width: 100%;
-            page-break-inside: auto;
-        }
-
-        .composition-table thead {
-            display: table-header-group;
-        }
-
-        .composition-table tbody tr {
-            page-break-inside: avoid;
-            break-inside: avoid;
-        }
-
-        .info-grid,
-        .quantity-box {
-            page-break-inside: avoid;
-            break-inside: avoid;
-        }
-
-        .signature-section {
-            page-break-inside: avoid;
-            break-inside: avoid;
-        }
-
-        .report-footer {
-            page-break-inside: avoid;
-        }
-    }
+}
 
 </style>
 
+
 <div class="container-fluid">
 
-    <div class="report-wrapper">
+    <div class="tc-wrapper">
 
-        {{-- Toolbar --}}
+        {{-- TOOLBAR --}}
 
-        <div class="report-toolbar no-print">
+        <div class="tc-toolbar no-print">
 
-            <h4>Raw Material Composition</h4>
+            <h4>Work Test Certificate</h4>
 
             <button type="button"
-                    class="print-btn"
+                    class="tc-print-btn"
                     onclick="window.print()">
 
-                <i class="fa fa-print"></i> Print Report
+                <i class="fa fa-print"></i>
+                Print TC
 
             </button>
 
         </div>
 
-        <div class="report-card">
 
-            {{-- Header --}}
+        <div class="tc-paper" id="DivIdToPrint">
 
-            <div class="report-header">
+            {{-- COMPANY HEADER --}}
 
-                <div>
-                    <h2>RAW MATERIAL REPORT</h2>
-                    <p>Material Details & Composition Analysis</p>
+            <div class="tc-header">
+
+                <div class="tc-left">
+
+                    @if($logoUrl)
+
+                        <img src="{{ $logoUrl }}"
+                             class="tc-logo"
+                             alt="Company Logo">
+
+                    @endif
+
                 </div>
 
-                <div class="report-label">
-                    QUALITY REPORT
+
+                <div class="tc-company">
+
+                    <h2>
+                        {{ strtoupper($branch->company_name ?? '') }}
+                    </h2>
+
+                    <p class="tc-address">
+                        {{ $branch->address ?? '' }}
+                    </p>
+
+                    <p class="tc-certificate-heading">
+                        WORK TEST CERTIFICATE FOR HOT ROLLED
+                        MEDIUM AND HIGH TENSILE STRUCTURAL STEEL
+                    </p>
+
+                    <p>
+                        <strong>Contact Us:</strong>
+                        {{ $branch->phone ?? 'N/A' }}
+                    </p>
+
+                    <p>
+                        <strong>Email:</strong>
+                        {{ $branch->email ?? 'N/A' }}
+
+                        |
+
+                        <strong>Website:</strong>
+                        {{ $branch->website ?? 'N/A' }}
+                    </p>
+
+                    <p>
+                        <strong>GSTIN:</strong>
+                        {{ strtoupper($branch->gst ?? 'N/A') }}
+
+                        |
+
+                        <strong>PAN:</strong>
+                        {{ strtoupper($branch->pan ?? 'N/A') }}
+                    </p>
+
                 </div>
 
             </div>
 
-            {{-- Report Body --}}
 
-            <div class="report-body">
+            <hr class="tc-divider">
 
-                {{-- Material Details --}}
 
-                <div class="section-title">
-                    <i class="fa fa-cubes"></i>
-                    Raw Material Details
-                </div>
+            {{-- CERTIFICATE TITLE --}}
 
-                <div class="info-grid">
+            <div class="tc-title">
+                WORK TEST CERTIFICATE
+            </div>
 
-                    <div class="info-item">
-                        <label>Company Name</label>
-                        <div class="value">
-                            {{ $unloadWeight->company_name ?? '-' }}
-                        </div>
-                    </div>
 
-                    <div class="info-item">
-                        <label>Product Name</label>
-                        <div class="value">
-                            {{ $unloadWeight->product_name ?? '-' }}
-                        </div>
-                    </div>
+            <hr class="tc-divider">
 
-                    <div class="info-item">
-                        <label>Grade Name</label>
-                        <div class="value">
-                            {{ $unloadWeight->grade_name ?? '-' }}
-                        </div>
-                    </div>
 
-                    <div class="info-item">
-                        <label>Size Name</label>
-                        <div class="value">
-                            {{ $unloadWeight->size_name ?? '-' }}
-                        </div>
-                    </div>
+            {{-- CUSTOMER DETAILS --}}
 
-                    {{-- TRUCK NUMBER ADDED --}}
+            <div class="tc-customer">
 
-                    <div class="info-item">
-                        <label>Truck Number</label>
-                        <div class="value">
-                            {{ $unloadWeight->truckno ?? '-' }}
-                        </div>
-                    </div>
+                <div>
+
+                    <p>
+                        <strong>M/S:</strong>
+                        {{ $unloadWeight->company_name ?? 'N/A' }}
+                    </p>
+
+                    <p>
+                        <strong>Address:</strong>
+                        {{ $unloadWeight->address ?? 'N/A' }}
+
+                        {{ !empty($unloadWeight->city_name)
+                            ? ', '.$unloadWeight->city_name
+                            : '' }}
+                    </p>
+
+                    <p>
+                        <strong>Mobile:</strong>
+                        {{ $unloadWeight->mobile ?? 'N/A' }}
+                    </p>
+
+                    <p>
+                        <strong>Email:</strong>
+                        {{ $unloadWeight->email ?? 'N/A' }}
+                    </p>
 
                 </div>
 
-                {{-- Received Quantity --}}
 
-                <div class="quantity-box">
+                <div>
 
-                    <span>
-                        <i class="fa fa-balance-scale"></i>
-                        Received Quantity
-                    </span>
+                    <p>
+                        <strong>GSTIN:</strong>
+                        {{ strtoupper($unloadWeight->gst_no ?? 'N/A') }}
+                    </p>
 
-                    <strong>
-                        {{ $unloadWeight->received_qty ?? '0' }}
-                    </strong>
+                    <p>
+                        <strong>Certificate No:</strong>
+                        TC-{{ $unloadWeight->id ?? '' }}
+                    </p>
+
+                    <p>
+                        <strong>Truck No:</strong>
+                        {{ strtoupper($unloadWeight->truckno ?? 'N/A') }}
+                    </p>
 
                 </div>
 
-                {{-- Composition / Lab Results --}}
+            </div>
 
-                <div class="composition-heading">
-                    <i class="fa fa-flask"></i>
-                    Composition / Lab Results
-                </div>
 
-                @if($labResults->count() > 0)
+            {{-- MATERIAL TABLE HEADING --}}
 
-                    <table class="composition-table">
+            <div class="tc-section-heading">
+                Material Details & Test Results
+            </div>
 
-                        <thead>
-                            <tr>
-                                <th width="12%">Sr. No.</th>
-                                <th width="43%">Property Name</th>
-                                <th width="20%">Unit</th>
-                                <th width="25%">Actual Value</th>
-                            </tr>
-                        </thead>
 
-                        <tbody>
+            {{-- MATERIAL TEST TABLE --}}
 
-                            @foreach($labResults as $key => $result)
+            <table class="tc-table">
 
-                                <tr>
+                <thead>
 
-                                    <td>
-                                        <span class="sr-badge">
-                                            {{ $key + 1 }}
-                                        </span>
-                                    </td>
+                    <tr>
 
-                                    <td>
-                                        <strong>
-                                            {{ $result->property_name ?? '-' }}
-                                        </strong>
-                                    </td>
+                        <th rowspan="2">Order No.</th>
 
-                                    <td>
-                                        {{ $result->unit ?? '-' }}
-                                    </td>
+                        <th rowspan="2">Product</th>
 
-                                    <td>
-                                        <span class="property-value">
-                                            {{ $result->actual_value ?? '-' }}
-                                        </span>
-                                    </td>
+                        <th rowspan="2">Size</th>
 
-                                </tr>
+                        <th rowspan="2">Grade</th>
+
+                        <th rowspan="2">Qty (MT)</th>
+
+                        <th colspan="{{ $allProperties->count() + 1 }}">
+                            COMPOSITION
+                        </th>
+
+                    </tr>
+
+                    <tr>
+
+                        <th>Properties Name</th>
+
+                        @foreach($allProperties as $property)
+
+                            <th>
+
+                                {{ $property->property_name ?? 'N/A' }}
+
+                                ({{ $property->unit_name ?? $property->unit ?? '' }})
+
+                                <br>
+
+                                <small>
+                                    MIN | MAX | ACTUAL
+                                </small>
+
+                            </th>
+
+                        @endforeach
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    @php
+                        $categoryCount = $categories->count();
+                    @endphp
+
+
+                    {{-- DYNAMIC CATEGORY ROWS --}}
+
+                    @foreach($categories as $category)
+
+                        <tr>
+
+                            @if($loop->first)
+
+                                <td rowspan="{{ $categoryCount }}">
+                                    {{ $unloadWeight->purchase_order_item_id ?? '-' }}
+                                </td>
+
+                                <td rowspan="{{ $categoryCount }}">
+                                    {{ $unloadWeight->product_name ?? '-' }}
+                                </td>
+
+                                <td rowspan="{{ $categoryCount }}">
+                                    {{ $unloadWeight->size_name ?? '-' }}
+                                </td>
+
+                                <td rowspan="{{ $categoryCount }}">
+                                    {{ $unloadWeight->grade_name ?? '-' }}
+                                </td>
+
+                                <td rowspan="{{ $categoryCount }}">
+                                    {{ number_format((float)($unloadWeight->received_qty ?? 0), 3) }}
+                                </td>
+
+                            @endif
+
+
+                            {{-- CATEGORY NAME --}}
+
+                            <th class="category-name">
+
+                                {{ strtoupper($category['name']) }}
+
+                            </th>
+
+
+                            {{-- PROPERTY ID WISE MIN / MAX / ACTUAL VALUES --}}
+
+                            @foreach($allProperties as $property)
+
+                                @php
+
+                                    $propertyId = (int) $property->property_id;
+
+                                    $categoryId = (int) $category['id'];
+
+                                    /*
+                                    |--------------------------------------------------------------------------
+                                    | ACTUAL VALUE
+                                    |--------------------------------------------------------------------------
+                                    */
+
+                                    $actualValue =
+                                        $categoryActualMaps[$categoryId][$propertyId]
+                                        ?? '-';
+
+                                    /*
+                                    |--------------------------------------------------------------------------
+                                    | MIN VALUE
+                                    |--------------------------------------------------------------------------
+                                    */
+
+                                    $minValue =
+                                        $categoryMinMaps[$categoryId][$propertyId]
+                                        ?? '-';
+
+                                    /*
+                                    |--------------------------------------------------------------------------
+                                    | MAX VALUE
+                                    |--------------------------------------------------------------------------
+                                    */
+
+                                    $maxValue =
+                                        $categoryMaxMaps[$categoryId][$propertyId]
+                                        ?? '-';
+
+                                @endphp
+
+
+                                <td>
+
+                                    <div class="tc-value-box">
+
+                                        {{-- MIN VALUE --}}
+
+                                        <div class="tc-value-row">
+
+                                            <span class="tc-value-label tc-min">
+                                                MIN:
+                                            </span>
+
+                                            <span class="tc-value-number">
+                                                {{ is_numeric($minValue) ? rtrim(rtrim(number_format((float)$minValue, 4, '.', ''), '0'), '.') : $minValue }}
+                                            </span>
+
+                                        </div>
+
+
+                                        {{-- MAX VALUE --}}
+
+                                        <div class="tc-value-row">
+
+                                            <span class="tc-value-label tc-max">
+                                                MAX:
+                                            </span>
+
+                                            <span class="tc-value-number">
+                                                {{ is_numeric($maxValue) ? rtrim(rtrim(number_format((float)$maxValue, 4, '.', ''), '0'), '.') : $maxValue }}
+                                            </span>
+
+                                        </div>
+
+
+                                        {{-- ACTUAL VALUE --}}
+
+                                        <div class="tc-value-row">
+
+                                            <span class="tc-value-label tc-actual">
+                                                ACTUAL:
+                                            </span>
+
+                                            <span class="tc-value-number">
+                                                {{ $actualValue }}
+                                            </span>
+
+                                        </div>
+
+                                    </div>
+
+                                </td>
 
                             @endforeach
 
-                        </tbody>
+                        </tr>
 
-                    </table>
+                    @endforeach
 
-                @else
 
-                    <div class="no-data">
-                        <i class="fa fa-info-circle"></i>
-                        No Composition / Lab Results Found.
-                    </div>
+                    {{-- EMPTY CATEGORY MESSAGE --}}
 
-                @endif
+                    @if($categories->isEmpty())
 
-            </div>
+                        <tr>
 
-            {{-- SIGNATURE SECTION --}}
+                            <td colspan="{{ $allProperties->count() + 7 }}">
+                                No lab test results found.
+                            </td>
 
-            <div class="signature-section">
+                        </tr>
 
-                <div class="signature-box">
-                    <div class="signature-line"></div>
-                    Prepared By
-                </div>
+                    @endif
 
-                <div class="signature-box">
-                    <div class="signature-line"></div>
-                    Checked By
-                </div>
 
-                <div class="signature-box">
-                    <div class="signature-line"></div>
-                    Approved By
-                </div>
+                    {{-- TOTAL QUANTITY --}}
 
-            </div>
+                    <tr class="tc-total">
 
-            {{-- Footer --}}
+                        <td colspan="4" style="text-align:right;">
 
-            <div class="report-footer">
-                Raw Material Quality & Composition Report
+                            Total Quantity (MT)
+
+                        </td>
+
+                        <td>
+
+                            {{ number_format((float)$totalQuantity, 3) }}
+
+                        </td>
+
+                        <td colspan="{{ $allProperties->count() + 2 }}"></td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+
+            {{-- FOOTER --}}
+
+            <div class="tc-footer">
+
+
             </div>
 
         </div>

@@ -11,7 +11,6 @@ use App\Models\SaleOrder;
 use App\Models\Size;
 use App\Models\Unit;
 use App\Models\GateAndGaadi;
-use App\Models\WorkOrderProcess;
 use App\Models\Brand;
 use App\Models\Branch;
 use Illuminate\Http\Request;
@@ -20,15 +19,6 @@ use Illuminate\Support\Facades\Log;
 
 class PurchaseController extends Controller
 {
-
-    private const RELATIONS = [
-        'saleOrderItem.saleOrder.customer',
-        'saleOrderItem.product',
-        'saleOrderItem.grade',
-        'saleOrderItem.size',
-        'lab'
-    ];
-
     /* public function index(Request $request)
     {
         $query = PurchaseOrder::with([
@@ -155,48 +145,8 @@ class PurchaseController extends Controller
             $grades     = Grade::where(['status'=>'1'])->orderBy('grade_name')->get();
             $products   = Product::where(['product_category'=>'raw_material', 'status'=>'1'])->orderBy('product_name')->get();
 
-            $saleOrders = SaleOrder::with('customer','items:id,sale_order_id,item_qty,qty_type')
-                ->withSum('items as total_qty', 'item_qty')
-                ->whereExists(function ($query) {
-                    $orderedQuantities = DB::table('sale_order_items as sale_items')
-                        ->select('sale_order_id', 'grade_id')
-                        ->selectRaw('SUM(COALESCE(item_qty, 0)) as ordered_qty')
-                        ->whereNull('deleted_at')
-                        ->groupBy('sale_order_id', 'grade_id');
+            $saleOrders = SaleOrder::with('customer')->get();
 
-                    $purchasedQuantities = DB::table('purchase_order_items as purchase_items')
-                        ->select('ref_saleorder_id', 'grade_id')
-                        ->selectRaw('SUM(COALESCE(qty, 0)) as purchased_qty')
-                        ->groupBy('ref_saleorder_id', 'grade_id');
-
-                    $query->selectRaw('1')
-                        ->fromSub($orderedQuantities, 'ordered_quantities')
-                        ->leftJoinSub(
-                            $purchasedQuantities,
-                            'purchased_quantities',
-                            function ($join) {
-                                $join->on(
-                                    'purchased_quantities.ref_saleorder_id',
-                                    '=',
-                                    'ordered_quantities.sale_order_id'
-                                )->where(function ($gradeJoin) {
-                                    $gradeJoin->on(
-                                        'purchased_quantities.grade_id',
-                                        '=',
-                                        'ordered_quantities.grade_id'
-                                    )->orOn(function ($nullGradeJoin) {
-                                        $nullGradeJoin->whereNull('purchased_quantities.grade_id')
-                                            ->whereNull('ordered_quantities.grade_id');
-                                    });
-                                });
-                            }
-                        )
-                        ->whereColumn('ordered_quantities.sale_order_id', 'sale_orders.id')
-                        ->whereRaw(
-                            'ordered_quantities.ordered_qty > COALESCE(purchased_quantities.purchased_qty, 0)'
-                        );
-                })
-                ->get();
             $payType = '';
             $payTypeUnit = '';
 
@@ -364,8 +314,6 @@ class PurchaseController extends Controller
                 'size',
                 'grade',
                 'sizeUnit',
-                'poitemReceiving',
-                'lab'
             ]);
 
             // Search functionality
@@ -405,11 +353,11 @@ class PurchaseController extends Controller
         if ($request->ajax()) {
             return response()->json([
                 'status' => true,
-                'html'       => view('admin.rawMaterials.listingLoop', compact('listing'))->render(),
-                'page'       => $listing->currentPage(),
-                'counter'    => $listing->perPage(),
-                'count'      => $listing->total(),
-                'lastPage'   => $listing->lastPage(),
+                'html' => view('admin.rawMaterials.listingLoop', compact('listing'))->render(),
+                'page' => $listing->currentPage(),
+                'counter' => $listing->perPage(),
+                'count' => $listing->total(),
+                'lastPage' => $listing->lastPage(),
                 'pagination' => $listing->links('pagination::bootstrap-5')->toHtml(),
             ]);
         }
@@ -418,11 +366,11 @@ class PurchaseController extends Controller
         $sizes    = Size::query()->where('status', 1)->select(['id', 'size_name', 'created_at'])->get();
         $brands   = Brand::query()->where('status', 1)->select(['id', 'brand_name','created_at'])->get();
         $grades   = Grade::query()->where('status', 1)->select(['id', 'grade_name', 'created_at'])->get();
-        //echo"<pre>";print_r($listing->toArray());die;
+
         return view('admin.rawMaterials.index', compact('listing','products','sizes','brands', 'grades'));
     }
 
-    /*public function indexFM(Request $request)
+    public function indexFM(Request $request)
     {
         $data = DB::table('work_orders_and_process as wop')
             ->join('sale_orders as so', 'wop.sale_order_id', '=', 'so.id')
@@ -458,7 +406,7 @@ class PurchaseController extends Controller
             ->get();
 
         return view('admin.finishMaterials.index', compact('data'));
-    }*/
+    }
 
     public function indexVH(Request $request)
     {
@@ -531,10 +479,15 @@ class PurchaseController extends Controller
                 'g.grade_name',
                 's.size_name',
                 'c.company_name',
+                'c.city_name',
+                'c.address',
+                'c.mobile',
+                'c.email',
+                'c.gst_no',
                 'p.product_name',
                 'v.truckno'
             )
-            ->where('uw.purchase_order_item_id', $id)
+            ->where('uw.id', $id)
             ->first();
 
         if (!$unloadWeight) {
@@ -543,35 +496,54 @@ class PurchaseController extends Controller
 
         // Matching Lab Results - Multiple Records
         $labResults = DB::table('lab_results as lr')
-            ->leftJoin('grade_properties as gp', 'gp.id', '=', 'lr.property_id')
+            ->leftJoin(DB::raw("
+                JSON_TABLE(
+                    lr.property_id,
+                    '$[*]' COLUMNS (
+                        property_id INT PATH '$'
+                    )
+                ) AS jt_property
+            "), function ($join) {
+                $join->on(DB::raw('1'), '=', DB::raw('1'));
+            })
+
+            ->leftJoin(DB::raw("
+                JSON_TABLE(
+                    lr.grade_category_id,
+                    '$[*]' COLUMNS (
+                        grade_category_id INT PATH '$'
+                    )
+                ) AS jt_category
+            "), function ($join) {
+                $join->on(DB::raw('1'), '=', DB::raw('1'));
+            })
+
+            ->leftJoin('grade_properties as gp', 'gp.id', '=', 'jt_property.property_id')
+
+            ->leftJoin('grade_categories as gc', 'gc.id', '=', 'jt_category.grade_category_id')
+
             ->select(
                 'lr.property_id',
+                'lr.grade_category_id',
+                'gp.id as property_id',
                 'gp.name as property_name',
+                'gp.unit as unit_name',
+                'gc.id as category_id',
+                'gc.name as composition_name',
                 'gp.unit',
-                'lr.actual_value'
+                'lr.actual_value',
+                'lr.min_value',
+                'lr.max_value'
             )
-            ->where(
-                'lr.purchase_order_item_id',
-                $unloadWeight->purchase_order_item_id
-            )
+
+            ->where('lr.purchase_order_item_id', $unloadWeight->purchase_order_item_id)
+
             ->get();
-        // echo"<pre>";print_r
+        $branch = Branch::first();
+        //echo"<pre>";print_r(['unloadWeight' => $unloadWeight, 'labResults' => $labResults]);die;
         return view('admin.rawMaterials.print', compact(
             'unloadWeight',
-            'labResults'
-        ));
-    }
-
-
-    public function printFM(Request $request)
-    {
-        $data = WorkOrderProcess::query()
-            ->with(self::RELATIONS)
-            ->where('status', 'completed')
-            ->whereHas('saleOrderItem.saleOrder');
-        //echo"<pre>";print_r($data);die;
-        return view('admin.rawMaterials.fmprint', compact(
-            'data',
+            'labResults', 'branch'
         ));
     }
 
@@ -584,6 +556,7 @@ class PurchaseController extends Controller
             ->leftJoin('sale_order_items as soi', 'dm.sale_order_id', '=', 'soi.sale_order_id')
             ->leftJoin('products as p', 'soi.product_id', '=', 'p.id')
             ->leftJoin('sizes as sz', 'soi.size_id', '=', 'sz.id')
+            ->leftJoin('invoices as i', 'i.gate_id', '=', 'dm.gate_id')
             ->leftJoin('grades as gr', 'soi.grade_id', '=', 'gr.id')
             ->select(
                 // Dispatch Material
@@ -606,6 +579,7 @@ class PurchaseController extends Controller
                 // Gate and Vehicle
                 'gg.cust_id',
                 'gg.truckno',
+                'gg.id as gateId',
 
                 // Sale Order Item
                 'soi.product_id',
@@ -620,7 +594,9 @@ class PurchaseController extends Controller
                 'sz.size_name',
 
                 // Grade Details
-                'gr.grade_name'
+                'gr.grade_name',
+
+                'i.id as invoiceId'
             )
             ->orderBy('dm.id', 'desc')
             ->get();
