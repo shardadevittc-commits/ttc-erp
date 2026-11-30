@@ -1355,15 +1355,10 @@ function renderAdditionalDetails(item) {
         ['Customer', 'customer_name'],
         ['Purchase Order Item ID', 'purchase_order_item_id'],
         ['Production ID', 'production_id'],
-<<<<<<< HEAD
-        ['PO Item Qty', 'po_item_qty'],
-        ['Received Qty', 'received_qty'],
-        ['Total Received for PO Item', 'total_received_qty'],
-        ['Total Sent for Production', 'total_production_sent_qty'],
-=======
         ['PO Item Quantity', 'po_item_qty'],
         ['Received Quantity', 'received_qty'],
->>>>>>> ab5b9dc9c3c570bf8d709f9bd61f1a698d0c0331
+        ['Total Received for PO Item', 'total_received_qty'],
+        ['Material Sent for Production', 'production_used_qty'],
         ['Order Price', 'order_price'],
         ['Received Price', 'received_price'],
         ['Furnace Heat No.', 'furnace_heat_no'],
