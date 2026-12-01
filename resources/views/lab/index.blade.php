@@ -101,6 +101,13 @@
                                     data-item="{{ json_encode($item, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) }}">
                                     <i class="fas fa-eye"></i> View
                                 </button>
+                                @if(($item['finished_lab_available'] ?? false) && !empty($item['initial_lab_id']))
+                                    <a
+                                        href="{{ route('lab.finished.index', $item['initial_lab_id']) }}"
+                                        class="btn btn-sm btn-success">
+                                        <i class="fas fa-vial me-1"></i> Finished Lab
+                                    </a>
+                                @endif
                             </td>
                         </tr>
                     @empty
