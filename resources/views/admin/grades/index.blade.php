@@ -69,19 +69,19 @@
 
                                     <thead class="thead-light">
                                         <tr>
-                                            <th class="sort">
+                                            <th {{-- class="sort" --}}>
                                                 Id
 
-                                                @if(request('sort_by', 'id') === 'id' && request('sort_order', 'desc') === 'asc')
+                                                {{-- @if(request('sort_by', 'id') === 'id' && request('sort_order', 'desc') === 'asc')
                                                     <i class="fas fa-sort-down active" data-field="id"></i>
                                                 @elseif(request('sort_by', 'id') === 'id')
                                                     <i class="fas fa-sort-up active" data-field="id"></i>
                                                 @else
                                                     <i class="fas fa-sort" data-field="id"></i>
-                                                @endif
+                                                @endif --}}
                                             </th>
 
-                                            <th class="sort">
+                                            <th {{-- class="sort" --}}>
                                                 Grade
 
                                                 @if(request('sort_by') === 'grade_name' && request('sort_order') === 'asc')
@@ -93,7 +93,7 @@
                                                 @endif
                                             </th>
 
-                                            <th class="sort">
+                                            <th {{-- class="sort" --}}>
                                                 Grade Type
 
                                                 @if(request('sort_by') === 'gradetype' && request('sort_order') === 'asc')
@@ -107,15 +107,15 @@
 
                                             <th>Description</th>
 
-                                            <th class="sort">
+                                            <th {{-- class="sort" --}}>
                                                 Created
 
-                                                @if(request('sort_by') === 'createdon' && request('sort_order') === 'asc')
-                                                    <i class="fas fa-sort-down active" data-field="createdon"></i>
-                                                @elseif(request('sort_by') === 'createdon')
-                                                    <i class="fas fa-sort-up active" data-field="createdon"></i>
+                                                @if(request('sort_by') === 'created_at' && request('sort_order') === 'asc')
+                                                    <i class="fas fa-sort-down active" data-field="created_at"></i>
+                                                @elseif(request('sort_by') === 'created_at')
+                                                    <i class="fas fa-sort-up active" data-field="created_at"></i>
                                                 @else
-                                                    <i class="fas fa-sort" data-field="createdon"></i>
+                                                    <i class="fas fa-sort" data-field="created_at"></i>
                                                 @endif
                                             </th>
 

@@ -24,7 +24,7 @@ class GradeController extends Controller
             })
             ->orderBy(
                 in_array(request('sort_by'), [
-                    'id', 'grade_name', 'gradetype', 'createdon'
+                    'id', 'grade_name', 'gradetype', 'created_at'
                 ]) ? request('sort_by') : 'id',
                 request('sort_order') === 'asc' ? 'asc' : 'desc'
             )
@@ -129,7 +129,7 @@ class GradeController extends Controller
         if ($gradeid) {
 
             // UPDATE
-            $data['modifiedon'] = now();
+            $data['updated_at'] = now();
 
             DB::table('grade')->where('id', $gradeid)->update($data);
 
@@ -138,7 +138,7 @@ class GradeController extends Controller
         } else {
 
             // INSERT
-            $data['createdon'] = now();
+            $data['created_at'] = now();
 
             DB::table('grade')->insert($data);
 

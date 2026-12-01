@@ -9,6 +9,10 @@ Route::match(['get', 'post'], '/sale-orders/add', [SaleOrderController::class, '
 
 Route::get('/sale-orders/{id}/view', [SaleOrderController::class, 'view'])->whereNumber('id')->name('saleOrders.view');
 
+Route::post('/sale-order-items/{itemId}/complete', [SaleOrderController::class, 'completeItem'])
+    ->whereNumber('itemId')
+    ->name('saleOrders.items.complete');
+
 Route::match(['get', 'post'], '/sale-orders/{id}/edit', [SaleOrderController::class, 'edit'])->whereNumber('id')->name('saleOrders.edit');
 
 Route::get('/sale-orders/{id}/delete', [SaleOrderController::class, 'destroy'])->whereNumber('id')->name('saleOrders.delete');
