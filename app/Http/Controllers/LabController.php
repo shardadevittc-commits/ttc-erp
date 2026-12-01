@@ -214,6 +214,12 @@ class LabController extends Controller
                 ];
             }
 
+            $actualSubmitted = collect($propertyValues)->contains(function ($property) {
+                $actualValue = $property['actual_value'] ?? null;
+
+                return $actualValue !== null && trim((string) $actualValue) !== '';
+            });
+
             /*
             |--------------------------------------------------------------------------
             | Prepare Unloader Data
@@ -278,6 +284,8 @@ class LabController extends Controller
                 'formlist' => $unloadWeight->formlist,
 
                 'grade_reactions' => $gradeProperties,
+
+                'actual_submitted' => $actualSubmitted,
 
                 'created_at' => $unloadWeight->created_at,
 
@@ -458,7 +466,7 @@ class LabController extends Controller
         $validated = $request->validate([
             'values' => ['required', 'array', 'min:1'],
             'values.*.property_key' => ['required', 'string', 'distinct'],
-            'values.*.final_value' => ['required', 'string', 'max:255'],
+            'values.*.final_value' => ['nullable', 'string', 'max:255'],
         ]);
 
         DB::transaction(function () use (
@@ -540,12 +548,9 @@ class LabController extends Controller
             $submittedValues = collect($validated['values'])->keyBy('property_key');
             $submittedPropertyKeys = $submittedValues->keys();
 
-            if (
-                $expectedPropertyKeys->diff($submittedPropertyKeys)->isNotEmpty()
-                || $submittedPropertyKeys->diff($expectedPropertyKeys)->isNotEmpty()
-            ) {
+            if ($submittedPropertyKeys->diff($expectedPropertyKeys)->isNotEmpty()) {
                 throw ValidationException::withMessages([
-                    'values' => 'Submit a value for every lab test field configured for this grade.',
+                    'values' => 'A submitted lab test field is not configured for this grade.',
                 ]);
             }
 
@@ -586,11 +591,13 @@ class LabController extends Controller
             $finalValues = [];
 
             foreach ($definitions as $propertyKey => $definition) {
+                $submittedValue = $submittedValues->get($propertyKey, []);
+
                 $finalValues[] = [
                     'property_key' => $propertyKey,
                     'property_name' => $definition['name'],
                     'unit' => $definition['unit'] === 'yes_no' ? '' : $definition['unit'],
-                    'value' => trim($submittedValues->get($propertyKey)['final_value']),
+                    'value' => trim((string) ($submittedValue['final_value'] ?? '')),
                 ];
             }
 
@@ -953,11 +960,10 @@ class LabController extends Controller
 
         if (
             $submittedKeys->unique()->count() !== $submittedKeys->count()
-            || $expectedKeys->diff($submittedKeys)->isNotEmpty()
             || $submittedKeys->diff($expectedKeys)->isNotEmpty()
         ) {
             throw ValidationException::withMessages([
-                'values' => 'Submit each lab test field configured for the selected grade exactly once.',
+                'values' => 'Submit each configured lab test field no more than once.',
             ]);
         }
 
@@ -967,9 +973,7 @@ class LabController extends Controller
             $definition = $definitions[$propertyKey];
 
             if ($value === '') {
-                throw ValidationException::withMessages([
-                    "values.{$index}.{$valueField}" => 'This field is required.',
-                ]);
+                continue;
             }
 
             if (
@@ -979,6 +983,25 @@ class LabController extends Controller
                 throw ValidationException::withMessages([
                     "values.{$index}.{$valueField}" => $definition['name']
                         . ' must be a non-negative number.',
+                ]);
+            }
+
+            if (
+                $definition['unit'] === 'yes_no'
+                && !in_array(strtolower($value), ['yes', 'no', '1', '0'], true)
+            ) {
+                throw ValidationException::withMessages([
+                    "values.{$index}.{$valueField}" => $definition['name']
+                        . ' must be Yes or No.',
+                ]);
+            }
+
+            if (
+                $propertyKey === 'color_code'
+                && preg_match('/^#[0-9a-fA-F]{6}$/D', $value) !== 1
+            ) {
+                throw ValidationException::withMessages([
+                    "values.{$index}.{$valueField}" => 'Select a valid color.',
                 ]);
             }
         }
@@ -1032,10 +1055,10 @@ class LabController extends Controller
                 'min:1',
                 'exists:purchase_order_items,id'
             ],
-            'values' => ['nullable', 'array', 'min:1'],
+            'values' => ['required', 'array', 'min:1'],
 
             'values.*.property_key' => ['required', 'string', 'distinct'],
-            'values.*.actual_value' => ['required', 'string', 'max:255'],
+            'values.*.actual_value' => ['nullable', 'string', 'max:255'],
         ]);
 
         try {
@@ -1077,9 +1100,22 @@ class LabController extends Controller
                 ], 404);
             }
 
-            $purchaseOrderItem = PurchaseOrderItem::findOrFail(
+            $purchaseOrderItem = PurchaseOrderItem::whereKey(
                 $validated['purchase_order_item_id']
-            );
+            )
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($this->hasSubmittedActualValues((int) $purchaseOrderItem->id)) {
+                DB::rollBack();
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Actual values have already been submitted for this purchase order item.',
+                    'actual_submitted' => true,
+                ], 409);
+            }
+
             $grade = Grade::find($purchaseOrderItem->grade_id);
             if (!$grade) {
                 throw ValidationException::withMessages([
@@ -1093,10 +1129,33 @@ class LabController extends Controller
                 $definitions,
                 'actual_value'
             );
+
+            $hasActualValue = collect($validated['values'])->contains(function ($value) {
+                return trim((string) ($value['actual_value'] ?? '')) !== '';
+            });
+
+            if (!$hasActualValue) {
+                throw ValidationException::withMessages([
+                    'values' => 'Enter at least one actual value before saving.',
+                ]);
+            }
+
             $valuesByKey = collect($validated['values'])->keyBy('property_key');
 
             $actualValues = [];
             foreach ($definitions as $propertyKey => $definition) {
+                if (!$valuesByKey->has($propertyKey)) {
+                    continue;
+                }
+
+                $actualValue = trim((string) (
+                    $valuesByKey->get($propertyKey)['actual_value'] ?? ''
+                ));
+
+                if ($actualValue === '') {
+                    continue;
+                }
+
                 $minimum = $grade->{$definition['min']} ?? null;
                 if ($minimum === null && !empty($definition['fallback'])) {
                     $minimum = $grade->{$definition['fallback']} ?? null;
@@ -1104,6 +1163,7 @@ class LabController extends Controller
                 if ($definition['unit'] === 'yes_no' && $minimum !== null) {
                     $minimum = (string) $minimum === '1' ? 'Yes' : 'No';
                 }
+
                 $actualValues[] = [
                     'property_key' => $propertyKey,
                     'property_name' => $definition['name'],
@@ -1112,7 +1172,7 @@ class LabController extends Controller
                     'max_value' => $definition['max']
                         ? ($grade->{$definition['max']} ?? null)
                         : null,
-                    'actual_value' => trim($valuesByKey->get($propertyKey)['actual_value']),
+                    'actual_value' => $actualValue,
                 ];
             }
 
@@ -1126,11 +1186,16 @@ class LabController extends Controller
                 'updated_at' => now(),
             ]);
 
+            $actualSubmitted = $this->hasSubmittedActualValues(
+                (int) $purchaseOrderItem->id
+            );
+
             DB::commit();
 
             return response()->json([
                 'success' => true,
-                'message' => 'Actual values saved successfully.'
+                'message' => 'Actual values saved successfully.',
+                'actual_submitted' => $actualSubmitted,
             ]);
 
         } catch (ValidationException $e) {
@@ -1151,5 +1216,29 @@ class LabController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
+    }
+
+    private function hasSubmittedActualValues(int $purchaseOrderItemId): bool
+    {
+        $labResults = LabResult::query()
+            ->where('purchase_order_item_id', $purchaseOrderItemId)
+            ->whereNull('parent_id')
+            ->lockForUpdate()
+            ->get(['actual_value']);
+
+        foreach ($labResults as $labResult) {
+            $actualValues = $this->valuesByKey(
+                $labResult->actual_value,
+                ['actual_value', 'value']
+            );
+
+            foreach ($actualValues as $value) {
+                if ($value !== null && trim((string) $value) !== '') {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

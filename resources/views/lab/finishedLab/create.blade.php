@@ -71,18 +71,6 @@
         <div class="card-header"><h5 class="mb-0">Finished Lab Test Values</h5></div>
         <div class="card-body">
             <div class="alert alert-danger d-none" id="finishedLabClientError" role="alert"></div>
-            @if($propertyGroups->isNotEmpty())
-                <div class="row g-3 mb-2">
-                    <div class="col-12">
-                        <div class="lab-property-values fw-bold">
-                            <span>Min</span>
-                            <span>Max</span>
-                            <span>Actual</span>
-                            <span>Final</span>
-                        </div>
-                    </div>
-                </div>
-            @endif
 
             @forelse($propertyGroups as $group)
                 <div class="lab-section-title mb-3">
@@ -90,6 +78,26 @@
                 </div>
                 <div class="row g-3 mb-4">
                     @foreach($group as $property)
+                        @php
+                            $propertyKey = $property['property_key'];
+                            $isMacroOrStepDown = in_array($propertyKey, ['macro_test', 'step_down_test'], true);
+                            $isYesNoTest = in_array($propertyKey, ['spark_test', 'ultrasonic_test', 'anti_mixup_test'], true);
+                            $isColorCode = $propertyKey === 'color_code';
+                            $isSpecialProperty = $isMacroOrStepDown || $isYesNoTest || $isColorCode;
+                            $gradeModelValue = $property['min_value'] !== null && $property['min_value'] !== ''
+                                ? $property['min_value']
+                                : 'null';
+                            $actualValue = $property['actual_value'] !== null && $property['actual_value'] !== ''
+                                ? $property['actual_value']
+                                : 'null';
+                            $finalValue = old('values.' . $fieldIndex . '.final_value', '');
+                            $gradeColor = (string) ($property['min_value'] ?? '');
+                            $colorPickerValue = preg_match('/^#[0-9a-fA-F]{6}$/D', (string) $finalValue) === 1
+                                ? $finalValue
+                                : (preg_match('/^#[0-9a-fA-F]{6}$/D', $gradeColor) === 1
+                                    ? $gradeColor
+                                    : '#000000');
+                        @endphp
                         <div class="col-12 col-sm-6 col-xl-3">
                             <div class="lab-property">
                                 <div class="lab-property-label">
@@ -98,24 +106,77 @@
                                         ({{ $property['unit'] }})
                                     @endif
                                 </div>
-                                <div class="lab-property-values">
-                                    <span>{{ $property['min_value'] ?? 'Min' }}</span>
-                                    <span>{{ $property['max_value'] ?? 'Max' }}</span>
-                                    <span>{{ $property['actual_value'] ?? '-' }}</span>
-                                    <span class="p-1">
-                                        <input
-                                            type="hidden"
-                                            name="values[{{ $fieldIndex }}][property_key]"
-                                            value="{{ $property['property_key'] }}">
-                                        <input
-                                            type="{{ $property['numeric'] ? 'number' : 'text' }}"
-                                            @if($property['numeric']) step="any" min="0" @endif
-                                            class="lab-actual-input lab-final-input"
-                                            name="values[{{ $fieldIndex }}][final_value]"
-                                            value="{{ old('values.' . $fieldIndex . '.final_value') }}"
-                                            placeholder="Final">
-                                    </span>
-                                </div>
+                                <input
+                                    type="hidden"
+                                    name="values[{{ $fieldIndex }}][property_key]"
+                                    value="{{ $propertyKey }}">
+
+                                @if($isSpecialProperty)
+                                    <div class="lab-property-values lab-property-values--special">
+                                        <span>
+                                            <small>Grade Model</small>
+                                            <strong>{{ $gradeModelValue }}</strong>
+                                        </span>
+                                        <span>
+                                            <small>Actual Value</small>
+                                            <strong>{{ $actualValue }}</strong>
+                                        </span>
+                                        <span class="p-1">
+                                            <small>Final Value</small>
+                                            @if($isMacroOrStepDown)
+                                                <textarea
+                                                    rows="2"
+                                                    maxlength="255"
+                                                    class="lab-actual-input lab-final-input"
+                                                    name="values[{{ $fieldIndex }}][final_value]"
+                                                    placeholder="Final">{{ $finalValue }}</textarea>
+                                            @elseif($isYesNoTest)
+                                                <select
+                                                    class="lab-actual-input lab-final-input"
+                                                    name="values[{{ $fieldIndex }}][final_value]">
+                                                    <option value="">Select</option>
+                                                    <option value="Yes" {{ $finalValue === 'Yes' ? 'selected' : '' }}>Yes</option>
+                                                    <option value="No" {{ $finalValue === 'No' ? 'selected' : '' }}>No</option>
+                                                </select>
+                                            @elseif($isColorCode)
+                                                <div class="lab-color-control">
+                                                    <input
+                                                        type="color"
+                                                        class="lab-actual-input lab-final-input lab-color-picker"
+                                                        name="values[{{ $fieldIndex }}][final_value]"
+                                                        value="{{ $colorPickerValue }}"
+                                                        aria-label="Final color code">
+                                                    <output class="lab-color-code">{{ strtoupper($colorPickerValue) }}</output>
+                                                </div>
+                                            @endif
+                                        </span>
+                                    </div>
+                                @else
+                                    <div class="lab-property-values">
+                                        <span>
+                                            <small>Min</small>
+                                            <strong>{{ $property['min_value'] ?? 'Min' }}</strong>
+                                        </span>
+                                        <span>
+                                            <small>Max</small>
+                                            <strong>{{ $property['max_value'] ?? 'Max' }}</strong>
+                                        </span>
+                                        <span>
+                                            <small>Actual</small>
+                                            <strong>{{ $property['actual_value'] ?? '-' }}</strong>
+                                        </span>
+                                        <span class="p-1">
+                                            <small>Final</small>
+                                            <input
+                                                type="{{ $property['numeric'] ? 'number' : 'text' }}"
+                                                @if($property['numeric']) step="any" min="0" @endif
+                                                class="lab-actual-input lab-final-input"
+                                                name="values[{{ $fieldIndex }}][final_value]"
+                                                value="{{ $finalValue }}"
+                                                placeholder="Final">
+                                        </span>
+                                    </div>
+                                @endif
                             </div>
                         </div>
                         @php $fieldIndex++; @endphp
@@ -157,6 +218,9 @@
         background: #e3e7ea;
         min-height: 42px;
     }
+    .lab-property-values.lab-property-values--special {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
     .lab-property-values span {
         min-width: 0;
         padding: 10px 5px;
@@ -165,6 +229,21 @@
         border-right: 1px solid #d3d8dc;
         overflow-wrap: anywhere;
         text-align: center;
+    }
+    .lab-property-values span small {
+        display: block;
+        margin-bottom: 4px;
+        color: #687582;
+        font-size: 10px;
+    }
+    .lab-property-values span strong {
+        display: block;
+    }
+    .lab-color-control {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
     }
     .lab-property-values span:last-child {
         border-right: none;
@@ -179,33 +258,37 @@
         border-radius: 3px;
         background: #fff;
     }
+    .lab-color-picker {
+        width: 42px;
+        height: 32px;
+        flex: 0 0 42px;
+        padding: 2px;
+        cursor: pointer;
+    }
+    .lab-color-code {
+        font-size: 11px;
+        color: #596572;
+    }
 </style>
 <script>
     const finishedLabForm = document.getElementById('finishedLabForm');
     const finishedLabClientError = document.getElementById('finishedLabClientError');
 
-    finishedLabForm.addEventListener('submit', function (event) {
-        const emptyFinalInput = Array.from(
-            finishedLabForm.querySelectorAll('.lab-final-input')
-        ).find(input => input.value.trim() === '');
-
-        if (emptyFinalInput) {
-            event.preventDefault();
-            finishedLabClientError.textContent = 'Enter a Final value for every lab test property.';
-            finishedLabClientError.classList.remove('d-none');
-            emptyFinalInput.focus();
-            return;
-        }
-
+    finishedLabForm.addEventListener('submit', function () {
         finishedLabClientError.classList.add('d-none');
         finishedLabClientError.textContent = '';
     });
 
     finishedLabForm.querySelectorAll('.lab-final-input').forEach(input => {
-        input.addEventListener('input', function () {
+        ['input', 'change'].forEach(eventName => input.addEventListener(eventName, function () {
             finishedLabClientError.classList.add('d-none');
             finishedLabClientError.textContent = '';
-        });
+
+            if (input.matches('.lab-color-picker')) {
+                input.parentElement.querySelector('.lab-color-code').textContent =
+                    input.value.toUpperCase();
+            }
+        }));
     });
 </script>
 @endsection
