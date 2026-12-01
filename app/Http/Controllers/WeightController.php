@@ -1041,7 +1041,7 @@ class WeightController extends Controller
                         )
 
                         ->leftJoin('products as p', 'soi.product_id', '=', 'p.id')
-                        ->leftJoin('grades as g', 'soi.grade_id', '=', 'g.id')
+                        ->leftJoin('grade as g', 'soi.grade_id', '=', 'g.id')
                         ->leftJoin('sizes as s', 'soi.size_id', '=', 's.id')
                         ->leftJoin('brands as b', 'soi.brand_id', '=', 'b.id')
 

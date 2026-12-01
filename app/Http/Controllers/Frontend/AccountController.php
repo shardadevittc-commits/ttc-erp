@@ -8,6 +8,7 @@ use App\Models\DispatchMaterial;
 use App\Models\SaleOrderItem;
 use App\Models\Customer;
 use App\Models\LabResult;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 use App\Models\GateAndGaadi;
 use App\Models\Invoice;
@@ -131,7 +132,7 @@ class AccountController extends Controller
                     'customer.company_name',
                     'so.customer_po_no',
                     'product.product_name',
-                    'grade.grade as grade_name',
+                    'grade.grade_name',
                     'brand.brand_name',
                     'size.size_name',
                     'soi.size_unit',
@@ -199,32 +200,7 @@ class AccountController extends Controller
             'dispatchMaterials.saleOrderItem.brand',
         ]);
 
-        $saleOrderItemIds = $gate->dispatchMaterials
-            ->pluck('sale_order_item_id')
-            ->filter()
-            ->unique()
-            ->values();
-        $finishedLabsBySaleOrderItem = LabResult::query()
-            ->with('workOrderProcess')
-            ->whereIn('saleorder_item_id', $saleOrderItemIds)
-            ->whereNotNull('parent_id')
-            ->get()
-            ->filter(function (LabResult $finishedLab) {
-                $process = $finishedLab->workOrderProcess;
-
-                return $process
-                    && $process->status === 'completed'
-                    && (int) $process->sale_order_item_id === (int) $finishedLab->saleorder_item_id
-                    && (int) $process->po_item_id === (int) $finishedLab->purchase_order_item_id;
-            })
-            ->groupBy('saleorder_item_id');
-
-        foreach ($gate->dispatchMaterials as $dispatch) {
-            $dispatch->setAttribute(
-                'finished_tc_entries',
-                $finishedLabsBySaleOrderItem->get($dispatch->sale_order_item_id, collect())
-            );
-        }
+        $this->attachFinishedTcEntries($gate->dispatchMaterials);
 
         return response()->view('accounts.invoiceBill', [
             'invoice' => $invoice,
@@ -260,6 +236,10 @@ class AccountController extends Controller
         abort_if($gate->dispatchMaterials->isEmpty(), 404);
 
         $invoice = Invoice::where('gate_id', $gate->id)->first();
+        if ($invoice) {
+            $this->attachFinishedTcEntries($gate->dispatchMaterials);
+        }
+
         $partyName = $gate->customer?->company_name ?: '-';
         $suggestedInvoiceNo = $invoice ? null : $this->nextInvoiceNumber();
         $tareWeight = $gate->weights->max('tareweight') ?? $gate->dispatchMaterials->first()?->weight?->tareweight ?? 0;
@@ -292,6 +272,36 @@ class AccountController extends Controller
             'loadedWeight',
             'subtotal'
         ));
+    }
+
+    private function attachFinishedTcEntries(EloquentCollection $dispatchMaterials): void
+    {
+        $saleOrderItemIds = $dispatchMaterials
+            ->pluck('sale_order_item_id')
+            ->filter()
+            ->unique()
+            ->values();
+        $finishedLabsBySaleOrderItem = LabResult::query()
+            ->with('workOrderProcess')
+            ->whereIn('saleorder_item_id', $saleOrderItemIds)
+            ->whereNotNull('parent_id')
+            ->get()
+            ->filter(function (LabResult $finishedLab) {
+                $process = $finishedLab->workOrderProcess;
+
+                return $process
+                    && $process->status === 'completed'
+                    && (int) $process->sale_order_item_id === (int) $finishedLab->saleorder_item_id
+                    && (int) $process->po_item_id === (int) $finishedLab->purchase_order_item_id;
+            })
+            ->groupBy('saleorder_item_id');
+
+        foreach ($dispatchMaterials as $dispatch) {
+            $dispatch->setAttribute(
+                'finished_tc_entries',
+                $finishedLabsBySaleOrderItem->get($dispatch->sale_order_item_id, collect())
+            );
+        }
     }
 
     private function nextInvoiceNumber(): string

@@ -463,9 +463,9 @@ class PurchaseController extends Controller
 
     /*public function printRM(Request $request, $id)
     {
-        // Unload weight ki single entry
+        // 1. Unload Weight Details
         $unloadWeight = DB::table('unload_weights as uw')
-            ->leftJoin('grades as g', 'g.id', '=', 'uw.grade_id')
+            ->leftJoin('grade as g', 'g.id', '=', 'uw.grade_id')
             ->leftJoin('sizes as s', 's.id', '=', 'uw.size_id')
             ->leftJoin('customers as c', 'c.id', '=', 'uw.cust_id')
             ->leftJoin('products as p', 'p.id', '=', 'uw.product_id')
@@ -476,6 +476,7 @@ class PurchaseController extends Controller
                 'uw.received_qty',
                 'uw.actual_qty',
                 'uw.formlist',
+                'uw.grade_id',
                 'g.grade_name',
                 's.size_name',
                 'c.company_name',
@@ -494,56 +495,86 @@ class PurchaseController extends Controller
             abort(404, 'Unload Weight Not Found');
         }
 
-        // Matching Lab Results - Multiple Records
-        $labResults = DB::table('lab_results as lr')
-            ->leftJoin(DB::raw("
-                JSON_TABLE(
-                    lr.property_id,
-                    '$[*]' COLUMNS (
-                        property_id INT PATH '$'
-                    )
-                ) AS jt_property
-            "), function ($join) {
-                $join->on(DB::raw('1'), '=', DB::raw('1'));
-            })
+        // 2. Get Grade Limits
+        $grade = DB::table('grade')
+            ->where('id', $unloadWeight->grade_id)
+            ->first();
 
-            ->leftJoin(DB::raw("
-                JSON_TABLE(
-                    lr.grade_category_id,
-                    '$[*]' COLUMNS (
-                        grade_category_id INT PATH '$'
-                    )
-                ) AS jt_category
-            "), function ($join) {
-                $join->on(DB::raw('1'), '=', DB::raw('1'));
-            })
-
-            ->leftJoin('grade_properties as gp', 'gp.id', '=', 'jt_property.property_id')
-
-            ->leftJoin('grade_categories as gc', 'gc.id', '=', 'jt_category.grade_category_id')
-
-            ->select(
-                'lr.property_id',
-                'lr.grade_category_id',
-                'gp.id as property_id',
-                'gp.name as property_name',
-                'gp.unit as unit_name',
-                'gc.id as category_id',
-                'gc.name as composition_name',
-                'gp.unit',
-                'lr.actual_value',
-                'lr.min_value',
-                'lr.max_value'
+        // 3. Get Lab Results
+        $labResults = DB::table('lab_results')
+            ->where(
+                'purchase_order_item_id',
+                $unloadWeight->purchase_order_item_id
             )
-
-            ->where('lr.purchase_order_item_id', $unloadWeight->purchase_order_item_id)
-
             ->get();
+
+        // 4. Property Key Mapping
+        $properties = [];
+
+        foreach ($labResults as $labResult) {
+
+            $actualData = json_decode(
+                $labResult->actual_value ?? '[]',
+                true
+            );
+
+            if (!is_array($actualData)) {
+                continue;
+            }
+
+            foreach ($actualData as $item) {
+
+                $key = $item['property_key'] ?? null;
+
+                if (!$key) {
+                    continue;
+                }
+
+                // Grade table MIN/MAX columns
+                $minColumn = $key . '_min';
+                $maxColumn = $key . '_max';
+
+                $gradeMin = null;
+                $gradeMax = null;
+
+                if ($grade) {
+                    $gradeMin = property_exists($grade, $minColumn)
+                        ? $grade->{$minColumn}
+                        : null;
+
+                    $gradeMax = property_exists($grade, $maxColumn)
+                        ? $grade->{$maxColumn}
+                        : null;
+                }
+
+                $properties[$key] = [
+                    'property_key'  => $key,
+                    'property_name' => $item['property_name'] ?? $key,
+                    'unit'          => $item['unit'] ?? '',
+
+                    'min_value' => (
+                        $gradeMin !== null && $gradeMin !== ''
+                    ) ? $gradeMin : ($item['min_value'] ?? ''),
+
+                    'max_value' => (
+                        $gradeMax !== null && $gradeMax !== ''
+                    ) ? $gradeMax : ($item['max_value'] ?? ''),
+
+                    'actual_value' => $item['actual_value'] ?? '',
+                ];
+            }
+        }
+
+        // 5. Branch Details
         $branch = Branch::first();
-        //echo"<pre>";print_r(['unloadWeight' => $unloadWeight, 'labResults' => $labResults]);die;
+
+        // 6. Pass Data To Blade
         return view('admin.rawMaterials.print', compact(
             'unloadWeight',
-            'labResults', 'branch'
+            'labResults',
+            'properties',
+            'grade',
+            'branch'
         ));
     }*/
 
