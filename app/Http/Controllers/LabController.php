@@ -118,7 +118,7 @@ class LabController extends Controller
                 ->whereNull('parent_id')
                 ->get();
 
-            $initialLab = $initialLabResults->sortByDesc('id')->first();
+            $initialLab = $initialLabResults->sortBy('id')->first();
             $savedResults = $initialLabResults;
 
             $propertyValues = [];
@@ -220,6 +220,18 @@ class LabController extends Controller
                 return $actualValue !== null && trim((string) $actualValue) !== '';
             });
 
+            $finishedLabAvailable = false;
+
+            if ($initialLab) {
+                $finishedLabData = $this->finishedLabProcessData(
+                    $item,
+                    $initialLab,
+                    $actualSubmitted
+                );
+                $finishedLabAvailable = $finishedLabData['eligible']
+                    || $finishedLabData['has_finished_labs'];
+            }
+
             /*
             |--------------------------------------------------------------------------
             | Prepare Unloader Data
@@ -245,6 +257,8 @@ class LabController extends Controller
                 'initial_lab_id' => $initialLab?->id,
 
                 'production_id' => $productionId,
+
+                'finished_lab_available' => $finishedLabAvailable,
 
                 'po_item_qty' => $item->qty ?? 0,
 
@@ -299,13 +313,12 @@ class LabController extends Controller
 
     public function finishedLab(LabResult $labResult)
     {
-        abort_unless($labResult->parent_id === null, 404);
+        $labResult = $this->originalInitialLab($labResult);
 
         $purchaseOrderItem = PurchaseOrderItem::with([
             'customer',
             'grade',
             'size',
-            'receivings',
         ])->findOrFail($labResult->purchase_order_item_id);
         abort_unless(
             (int) $labResult->grade_id === (int) $purchaseOrderItem->grade_id
@@ -313,43 +326,15 @@ class LabController extends Controller
             404
         );
 
-        $processes = WorkOrderProcess::with([
-            'saleOrderItem.product',
-            'finishedLabResults',
-        ])
-            ->where('po_item_id', $purchaseOrderItem->id)
-            ->orderBy('id')
-            ->get();
-
-        $receivedQty = (float) $purchaseOrderItem->receivings->sum('received_qty');
-        $finishedQty = (float) LabResult::where(
-            'purchase_order_item_id',
-            $purchaseOrderItem->id
-        )
-            ->whereNotNull('parent_id')
-            ->sum('finished_material_weight');
         $initialLabComplete = $this->isInitialLabComplete($labResult);
-        $remainingQty = max(0, $receivedQty - $finishedQty);
-
-        foreach ($processes as $process) {
-            $processQty = (float) $process->material_send_for_work;
-            $eligible = $initialLabComplete
-                && $process->status === 'completed'
-                && $process->finishedLabResults->isEmpty()
-                && $process->saleOrderItem !== null
-                && (int) $process->grade_id === (int) $labResult->grade_id
-                && $processQty > 0
-                && round($processQty, 3) <= round($remainingQty, 3);
-
-            $process->setAttribute('finished_lab_eligible', $eligible);
-            $process->setAttribute(
-                'material_unit',
-                $this->saleOrderQuantityUnit($process->saleOrderItem)
-            );
-            if ($eligible) {
-                $remainingQty -= $processQty;
-            }
-        }
+        $finishedLabData = $this->finishedLabProcessData(
+            $purchaseOrderItem,
+            $labResult,
+            $initialLabComplete
+        );
+        $processes = $finishedLabData['processes'];
+        $receivedQty = $finishedLabData['received_qty'];
+        $finishedQty = $finishedLabData['finished_qty'];
 
         return view('lab.finishedLab.index', [
             'initialLab' => $labResult,
@@ -367,7 +352,7 @@ class LabController extends Controller
     }
 
     public function createFinishedLab(LabResult $labResult, WorkOrderProcess $workOrderProcess) {
-        abort_unless($labResult->parent_id === null, 404);
+        $labResult = $this->originalInitialLab($labResult);
         abort_unless(
             (int) $workOrderProcess->po_item_id === (int) $labResult->purchase_order_item_id,
             404
@@ -480,7 +465,14 @@ class LabController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $initialLab = LabResult::whereKey($labResult->id)
+            $routeLabResult = LabResult::whereKey($labResult->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $initialLab = LabResult::query()
+                ->where('purchase_order_item_id', $purchaseOrderItem->id)
+                ->whereNull('parent_id')
+                ->orderBy('id')
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -489,7 +481,9 @@ class LabController extends Controller
                 ->firstOrFail();
 
             if (
-                $initialLab->parent_id !== null
+                $routeLabResult->parent_id !== null
+                || (int) $routeLabResult->purchase_order_item_id !== (int) $purchaseOrderItem->id
+                || $initialLab->parent_id !== null
                 || (int) $initialLab->purchase_order_item_id !== (int) $purchaseOrderItem->id
                 || (int) $initialLab->grade_id !== (int) $purchaseOrderItem->grade_id
                 || (int) $process->po_item_id !== (int) $purchaseOrderItem->id
@@ -607,11 +601,11 @@ class LabController extends Controller
                 'purchase_order_item_id' => $purchaseOrderItem->id,
                 'size_id' => $initialLab->size_id,
                 'grade_id' => $initialLab->grade_id,
-                'grade_category_id' => $initialLab->grade_category_id,
-                'property_id' => $initialLab->property_id,
+                /* 'grade_category_id' => $initialLab->grade_category_id,
+                'property_id' => $initialLab->property_id, */
                 'actual_value' => $initialLab->actual_value,
-                'min_value' => $initialLab->min_value,
-                'max_value' => $initialLab->max_value,
+               /*  'min_value' => $initialLab->min_value,
+                'max_value' => $initialLab->max_value, */
                 'final_value' => json_encode($finalValues),
                 'workorder_id' => $process->id,
                 'saleorder_item_id' => $process->sale_order_item_id,
@@ -879,7 +873,7 @@ class LabController extends Controller
             return [];
         }
 
-        $actualValues = $this->valuesByKey($initialLab->actual_value, ['actual_value', 'value']);
+        $actualValues = $this->initialLabActualValues($initialLab);
         $finalValues = $finishedLab
             ? $this->valuesByKey($finishedLab->final_value, ['value', 'final_value'])
             : [];
@@ -950,6 +944,26 @@ class LabController extends Controller
         return $valuesByKey;
     }
 
+    private function initialLabActualValues(LabResult $initialLab): array
+    {
+        $actualValues = [];
+
+        $labResults = LabResult::query()
+            ->where('purchase_order_item_id', $initialLab->purchase_order_item_id)
+            ->whereNull('parent_id')
+            ->orderBy('id')
+            ->get(['actual_value']);
+
+        foreach ($labResults as $labResult) {
+            $actualValues = array_merge(
+                $actualValues,
+                $this->valuesByKey($labResult->actual_value, ['actual_value', 'value'])
+            );
+        }
+
+        return $actualValues;
+    }
+
     private function validateGradeValues(
         array $values,
         array $definitions,
@@ -1009,15 +1023,81 @@ class LabController extends Controller
 
     private function isInitialLabComplete(LabResult $labResult): bool
     {
-        $expectedKeys = array_keys($this->gradePropertyDefinitions());
-        $actualValues = $this->valuesByKey($labResult->actual_value, ['actual_value', 'value']);
+        $actualValues = $this->initialLabActualValues($labResult);
 
-        return $expectedKeys !== []
-            && collect($expectedKeys)->every(
-                fn ($key) => array_key_exists($key, $actualValues)
-                    && $actualValues[$key] !== null
-                    && $actualValues[$key] !== ''
+        foreach ($actualValues as $value) {
+            if ($value !== null && trim((string) $value) !== '') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function originalInitialLab(LabResult $labResult): LabResult
+    {
+        abort_unless($labResult->parent_id === null, 404);
+
+        return LabResult::query()
+            ->where('purchase_order_item_id', $labResult->purchase_order_item_id)
+            ->whereNull('parent_id')
+            ->orderBy('id')
+            ->firstOrFail();
+    }
+
+    private function finishedLabProcessData(
+        PurchaseOrderItem $purchaseOrderItem,
+        LabResult $initialLab,
+        bool $initialLabComplete
+    ): array {
+        $processes = WorkOrderProcess::with([
+            'saleOrderItem.product',
+            'finishedLabResults',
+        ])
+            ->where('po_item_id', $purchaseOrderItem->id)
+            ->orderBy('id')
+            ->get();
+
+        $finishedLabsQuery = LabResult::query()
+            ->where('purchase_order_item_id', $purchaseOrderItem->id)
+            ->whereNotNull('parent_id');
+        $receivedQty = (float) PurchaseOrderitemReceiving::where(
+            'purchase_order_item_id',
+            $purchaseOrderItem->id
+        )->sum('received_qty');
+        $finishedQty = (float) (clone $finishedLabsQuery)->sum('finished_material_weight');
+        $hasFinishedLabs = (clone $finishedLabsQuery)->exists();
+        $remainingQty = max(0, $receivedQty - $finishedQty);
+
+        foreach ($processes as $process) {
+            $processQty = (float) $process->material_send_for_work;
+            $eligible = $initialLabComplete
+                && $process->status === 'completed'
+                && $process->finishedLabResults->isEmpty()
+                && $process->saleOrderItem !== null
+                && (int) $process->grade_id === (int) $initialLab->grade_id
+                && $processQty > 0
+                && round($processQty, 3) <= round($remainingQty, 3);
+
+            $process->setAttribute('finished_lab_eligible', $eligible);
+            $process->setAttribute(
+                'material_unit',
+                $this->saleOrderQuantityUnit($process->saleOrderItem)
             );
+            if ($eligible) {
+                $remainingQty -= $processQty;
+            }
+        }
+
+        return [
+            'processes' => $processes,
+            'received_qty' => $receivedQty,
+            'finished_qty' => $finishedQty,
+            'eligible' => $processes->contains(
+                fn (WorkOrderProcess $process) => $process->finished_lab_eligible
+            ),
+            'has_finished_labs' => $hasFinishedLabs,
+        ];
     }
 
     private function saleOrderQuantityUnit(?SaleOrderItem $saleOrderItem): string

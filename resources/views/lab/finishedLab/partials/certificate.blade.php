@@ -477,12 +477,12 @@
     <table class="tc-section">
         <tr>
             <td colspan="4" class="tc-section-title">GAS CONTENT</td>
-            <td class="tc-section-title">MICRO STRUCTURE</td>
+            {{-- <td class="tc-section-title">MICRO STRUCTURE</td> --}}
             <td class="tc-section-title">HARDNESS</td>
         </tr>
         <tr>
             <th>GAS</th><th>REQ.</th><th>ACT</th><th>FINAL</th>
-            <td rowspan="4" class="tc-center">
+            <{{-- td rowspan="4" class="tc-center">
                 @if($metallographicProperties->isNotEmpty())
                     @foreach($metallographicProperties as $property)
                         <div>{{ $property['name'] }}: {{ ($property['final'] ?? null) !== null && ($property['final'] ?? '') !== '' ? $property['final'] : '-' }}</div>
@@ -490,7 +490,7 @@
                 @else
                     {{ $staticCertificateValues['microstructure'] }}
                 @endif
-            </td>
+            </td> --}}
             <td rowspan="4" class="tc-center">{{ filled($staticCertificateValues['hardness']) ? $staticCertificateValues['hardness'] : '-' }}</td>
         </tr>
         @foreach(['H2' => 'hydrogen', 'O2' => 'oxygen', 'N2' => 'nitrogen'] as $gas => $needle)
