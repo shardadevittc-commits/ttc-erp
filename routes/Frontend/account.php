@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Frontend\AccountController;
+use App\Http\Controllers\LabController;
 
 Route::get('/accounts', [AccountController::class, 'index'])
     ->name('accounts');
@@ -39,3 +40,6 @@ Route::get('/scrap-dispatch/{scrapDispatch}/invoice', [AccountController::class,
 
 Route::get('/accounts-history', [AccountController::class, 'index'])
     ->name('accounts.history');
+
+Route::get('/invoice/final-tc/{labResult}/process/{workOrderProcess}/tc', [LabController::class, 'finalTc'])
+    ->name('invoice.final.tc');

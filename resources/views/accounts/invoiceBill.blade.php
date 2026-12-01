@@ -443,7 +443,7 @@
                             @if ($item?->size?->size_name || $item?->grade?->grade)
                                 <span class="product-subtext">{{ $item?->size?->size_name ?: '' }} {{ $item?->grade?->grade ?: '' }}</span>
                             @endif
-                            @auth
+                            {{-- @auth
                                 @foreach ($dispatch->finished_tc_entries ?? [] as $finishedLab)
                                     @if ($finishedLab->workOrderProcess)
                                         <span class="product-subtext no-print">
@@ -456,7 +456,7 @@
                                         </span>
                                     @endif
                                 @endforeach
-                            @endauth
+                            @endauth --}}
                         </td>
                         <td class="text-end">{{ number_format($qtyTons, 3) }}</td>
                         <td class="text-end">{{ number_format($price, 2) }}</td>
