@@ -332,12 +332,12 @@
 
                                     <tr>
                                         <th>Created On</th>
-                                        <td>{{ $grade->createdon ?? '-' }}</td>
+                                        <td>{{ _dt($grade->created_at) ?? '-' }}</td>
                                     </tr>
 
                                     <tr>
                                         <th>Modified On</th>
-                                        <td>{{ $grade->modifiedon ?? '-' }}</td>
+                                        <td>{{ _dt($grade->updated_at) ?? '-' }}</td>
                                     </tr>
 
                                 </tbody>

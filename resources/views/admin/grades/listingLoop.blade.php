@@ -31,7 +31,7 @@
     </td>
 
     <td>
-        {{ $row->createdon ? \Carbon\Carbon::parse($row->createdon)->format('d M, Y') : '-' }}
+        {{ $row->created_at ? _dt($row->created_at) : '-' }}
     </td>
 
     <td>

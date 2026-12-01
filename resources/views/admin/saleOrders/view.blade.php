@@ -88,23 +88,23 @@
 									<tr>
 										<th>Contact Person</th>
 										<td>
-											{{ _dt($saleOrder->created_at) }}
+											{{ isset($customer->customer_name) ?? '-' }}
 										</td>
 									</tr>
 									<tr>
-										<th>Designation</th>
+										<th>Email</th>
 										<td>
-											{{ $saleOrder->customer->updated_at }}
+											{{ $customer->email }}
 										</td>
 									</tr>
 									<tr>
 										<th>Contact No.</th>
 										<td>
-											{{ isset($saleOrder->customer->owner) ? $saleOrder->customer->owner->first_name . ' ' . $saleOrder->customer->owner->last_name : "" }}
+											{{ isset($customer->mobile) ? $customer->mobile : "" }}
 										</td>
 									</tr>
                                     <tr>
-										<th>Email</th>
+										<th>Status</th>
 										<th>
 											{!! $saleOrder->customer->status ? '<span class="badge bg-success">Publish</span>' : '<span class="badge bg-danger">Unpublish</span>' !!}
 										</th>
@@ -119,6 +119,7 @@
 
         <div class="card">
             <div class="card-header"><h5 class="mb-0">Sale Order Items</h5></div>
+            <div id="sale-order-item-feedback" class="alert d-none mx-3 mt-3 mb-0" role="alert" aria-live="assertive"></div>
             <div class="table-responsive">
                 <table class="table table-bordered align-middle mb-0">
                     <thead>
@@ -128,7 +129,7 @@
                             <th>Category</th>
                             <th>Grade</th>
                             <th>Brand</th>
-                            <th>Size</th>
+                            {{-- <th>Size</th> --}}
                             <th>Size / Unit</th>
                             <th>Quantity</th>
                             <th>Size Extra</th>
@@ -145,27 +146,27 @@
                             <th>Length Unit</th>
                             <th>Coating</th>
                             <th>FS Bundle Weight</th>
-                            <th>FS Bundle Unit</th>
+                            {{-- <th>FS Bundle Unit</th> --}}
                             <th>Product Type</th>
                             <th>Item Remarks</th>
+                            <th>Status</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($saleOrder->items as $item)
-                            <tr>
+                            <tr @class(['table-success' => $item->status === \App\Models\SaleOrderItem::STATUS_COMPLETED])>
                                 <td>{{ $loop->iteration }}</td>
                                 <td>{{ $item->product?->product_name ?? '-' }}</td>
                                 <td>{{ $item->product?->product_category ? ucfirst(str_replace('_', ' ', $item->product->product_category)) : '-' }}</td>
                                 <td>{{ $item->grade?->grade_name ?? '-' }}</td>
                                 <td>{{ $item->brand?->brand_name ?? '-' }}</td>
-                                <td>{{ $item->size?->size_name ?? '-' }}</td>
-                                <td>{{ $item->size_unit ?: '-' }}</td>
-                                <td>{{ $item->item_qty ?? '-' }} {{ $item->qty_type === 1 ? 'Tons' : ($item->qty_type === 2 ? 'KGs' : '') }}</td>
+                                <td>{{ $item->size?->size_name ?? '-' }} {{ $item->size_unit ?: ' ' }}</td>
+                                <td>{{ _rz($item->item_qty) ?? '-' }} {{ $item->qty_type === 1 ? 'Tons' : ($item->qty_type === 2 ? 'KGs' : '') }}</td>
                                 <td>{{ $item->size_extra ?? '-' }}</td>
                                 <td>{{ $item->sale_item_prices ?? '-' }}</td>
-                                <td>{{ $item->dispatch_qty ?? '-' }}</td>
-                                <td>{{ $item->dispatched_qty ?? '-' }}</td>
-                                <td>{{ $item->pending_qty ?? '-' }}</td>
+                                <td>{{ _rz($item->dispatch_qty) ?? '-' }}</td>
+                                <td>{{ _rz($item->dispatched_qty) ?? '-' }}</td>
+                                <td>{{ _rz($item->pending_qty) ?? '-' }}</td>
                                 <td>{{ $item->s_marked_completed === 1 ? 'Not Completed' : ($item->s_marked_completed === 2 ? 'Completed' : '-') }}</td>
                                 <td>{{ $item->straightening === 1 ? 'Yes' : ($item->straightening === 2 ? 'No' : '-') }}</td>
                                 <td>{{ $item->point_discard === 1 ? 'Yes' : ($item->point_discard === 2 ? 'No' : '-') }}</td>
@@ -174,13 +175,27 @@
                                 <td>{{ $item->hardness_unit ?: '-' }}</td>
                                 <td>{{ $item->pcs_length_unit ?: '-' }}</td>
                                 <td>{{ $item->coating ?: '-' }}</td>
-                                <td>{{ $item->fs_bundle_weight ?? '-' }}</td>
-                                <td>{{ $item->fs_bundle_unit === 1 ? 'KG' : ($item->fs_bundle_unit === 2 ? 'Tons' : '-') }}</td>
+                                <td>{{ _rz($item->fs_bundle_weight) ?? '-' }} {{ $item->fs_bundle_unit === 1 ? 'KG' : ($item->fs_bundle_unit === 2 ? 'Tons' : '-') }}</td>
                                 <td>{{ [1 => 'Bright Bar', 2 => 'HB Wire', 3 => 'HHB Wire', 4 => 'Annealed Bright Bar', 5 => 'Bolt Rods'][$item->product_type] ?? '-' }}</td>
                                 <td>{{ $item->item_remarks ?: '-' }}</td>
+                                <td class="sale-order-item-status">
+                                    @if ($item->status === \App\Models\SaleOrderItem::STATUS_PENDING)
+                                        <button
+                                            type="button"
+                                            class="btn btn-sm btn-outline-success complete-sale-order-item"
+                                            data-url="{{ route('saleOrders.items.complete', ['itemId' => $item->id]) }}"
+                                        >
+                                            <i class="fa-solid fa-check me-1" aria-hidden="true"></i> Complete
+                                        </button>
+                                    @elseif ($item->status === \App\Models\SaleOrderItem::STATUS_COMPLETED)
+                                        <span class="badge bg-success">Completed</span>
+                                    @else
+                                        <span class="text-muted">-</span>
+                                    @endif
+                                </td>
                             </tr>
                         @empty
-                            <tr><td colspan="25" class="text-center py-3">No items on this sale order.</td></tr>
+                            <tr><td colspan="26" class="text-center py-3">No items on this sale order.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -189,3 +204,57 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('click', async function (event) {
+        const button = event.target.closest('.complete-sale-order-item');
+        if (!button || button.disabled || button.dataset.processing === 'true') {
+            return;
+        }
+
+        if (!window.confirm('Once this item is marked as completed, its status cannot be changed or rewritten again. Continue?')) {
+            return;
+        }
+
+        const row = button.closest('tr');
+        const statusCell = button.closest('.sale-order-item-status');
+        const feedback = document.getElementById('sale-order-item-feedback');
+        const originalContent = button.innerHTML;
+
+        button.disabled = true;
+        button.dataset.processing = 'true';
+        button.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Completing...';
+        feedback?.classList.add('d-none');
+
+        try {
+            const response = await fetch(button.dataset.url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                }
+            });
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.message || 'Unable to complete this item. Please try again.');
+            }
+
+            row.classList.add('table-success');
+            statusCell.innerHTML = '<span class="badge bg-success">Completed</span>';
+        } catch (error) {
+            button.disabled = false;
+            button.dataset.processing = 'false';
+            button.innerHTML = originalContent;
+
+            if (feedback) {
+                feedback.textContent = error.message || 'Unable to complete this item. Please try again.';
+                feedback.classList.remove('d-none', 'alert-success');
+                feedback.classList.add('alert-danger');
+            }
+        }
+    });
+</script>
+@endpush

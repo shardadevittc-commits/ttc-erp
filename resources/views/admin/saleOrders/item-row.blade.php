@@ -45,7 +45,7 @@
     </td>
     {{-- Grade --}}
     <td data-field="grade">
-        <select class="form-select form-select-sm" name="items[{{ $index }}][grade_id]" data-inline-add="grade" data-add-url="{{ route('grades.add') }}" data-add-field="grade_name" data-add-label="Grade" required>
+        <select class="form-select form-select-sm" name="items[{{ $index }}][grade_id]" data-inline-add="grade" data-add-url="{{ route('grades.add_with_specs') }}" data-add-field="grade_name" data-add-label="Grade" required>
             <option value="">Select Grade</option>
             <option value="__add__">+ Add Grade</option>
             @foreach ($grades as $grade)

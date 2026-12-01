@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\Grade;
 use App\Models\Product;
 use App\Models\SaleOrder;
+use App\Models\SaleOrderItem;
 use App\Models\Size;
 use App\Models\State;
 use App\Repositories\SaleOrderRepository;
@@ -58,8 +59,33 @@ class SaleOrderController extends Controller
     public function view(int $id)
     {
         $saleOrder = $this->saleOrderRepository->find($id);
+        // pr($saleOrder->customer); die;
+        $customer = $saleOrder->customer ?? [];
+        return view('admin.saleOrders.view', compact('saleOrder','customer'));
+    }
 
-        return view('admin.saleOrders.view', compact('saleOrder'));
+    public function completeItem(int $itemId)
+    {
+        $item = SaleOrderItem::query()->findOrFail($itemId);
+
+        $updated = SaleOrderItem::query()
+            ->whereKey($item->getKey())
+            ->where('status', SaleOrderItem::STATUS_PENDING)
+            ->update([
+                'status' => SaleOrderItem::STATUS_COMPLETED,
+                'updated_at' => now(),
+            ]);
+
+        if ($updated !== 1) {
+            return response()->json([
+                'message' => 'This item is no longer available to complete.',
+            ], 409);
+        }
+
+        return response()->json([
+            'message' => 'Sale order item marked as completed.',
+            'status' => SaleOrderItem::STATUS_COMPLETED,
+        ]);
     }
 
     public function edit(Request $request, int $id)

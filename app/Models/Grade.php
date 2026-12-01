@@ -103,10 +103,10 @@ class Grade extends Model
         'color_code',
 
         // Audit Fields
-        'createdon',
-        'createdby',
-        'modifiedon',
-        'modifiedby',
+        'created_at',
+        'created_by',
+        'updated_at',
+        'deleted_at',
     ];
 
 

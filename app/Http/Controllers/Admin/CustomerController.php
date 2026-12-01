@@ -98,6 +98,7 @@ class CustomerController extends Controller
 
     public function edit(Request $request, $id)
     {
+        // pr($request->toArray()); die;
         $customer = Customer::findOrFail($id);
 
         if ($request->isMethod('post')) {
@@ -106,7 +107,7 @@ class CustomerController extends Controller
             $gstDetails = $this->decodeGstDetails($validated['gst_details'] ?? null);
             $validated['gst_details'] = $gstDetails ?? ($validated['gst_no'] === $customer->gst_no ? $customer->gst_details : null);
             $customer->update($validated);
-            pr($customer); die;
+            // pr($customer); die;
 
             return redirect()->route('customers')->with('success', 'Customer updated successfully.');
         }

@@ -2,85 +2,57 @@
 @section('content')
 
 <div class="header-body">
-	<div class="container-fluid">
-		<div class="row">
-			<div class="col-lg-6 col-7">
-				<div class="left_area">
-					<h6>Manage City</h6>
-				</div>
-			</div>
-			<div class="col-lg-6 col-5">
-				<div class="right_area text-right">
-					<a href="{{ route('admin.cities') }}" class="btn btn-default">
-						<i class="fas fa-angle-left"></i> Back
-					</a>
-				</div>
-			</div>
-		</div>
-	</div>
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-lg-6 col-7"><div class="left_area"><h6>Manage Cities</h6></div></div>
+            <div class="col-lg-6 col-5 text-end">
+                <a href="{{ route('admin.cities') }}" class="btn btn-default"><i class="fas fa-angle-left"></i> Back</a>
+            </div>
+        </div>
+    </div>
 </div>
 
 <div class="content_area">
     <div class="container-xxl flex-grow-1 container-p-y">
-    	<!--!! FLAST MESSAGES !!-->
-    	@include('admin.partials.flash_messages')
-    	<div class="row">
-    		<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
-    			<div class="card">
-    				<h5 class="card-header">Create New City Here.</h5>
-    				<hr class="my-0" />
-    				<div class="card-body">
-    					<form action="{{ route('admin.cities.add') }}" method="post" class="form-validation">
-    						<!--!! CSRF FIELD !!-->
-    						{{ csrf_field() }}
-    						<div class="row">
-    							<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
-    								<div class="form-group">
-    									<label class="form-label">Select Country</label>
-    									<select class="select2 form-select" id="country_id" name="country_id" data-placeholder="Nothing selected" required>
-    										<option value=""></option>
-    								      	@foreach($countries as $c)
-    								      		<option value="{{ $c['id'] }}">{{ $c->name }}</option>
-    								  		@endforeach
-    								    </select>
-    								    <label id="country_id-error" class="error" for="country_id">@error('country_id') {{ $message }} @enderror</label>
-    								</div>
-    							</div>
-    							<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
-    								<div class="form-group">
-    									<label class="form-label">Select State</label>
-    									<select class="select2 form-select" id="state_id" name="state_id" data-placeholder="Nothing selected" required>
-    										<option value=""></option>
-    								    </select>
-    								    <label id="state_id-error" class="error" for="state_id">@error('state_id') {{ $message }} @enderror</label>
-    								</div>
-    							</div>
-    							<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
-    								<div class="form-group">
-    									<label class="form-label">City Name</label>
-    									<input type="text" class="form-control" name="name" value="{{ old('name') }}" placeholder="Enter city name" required />
-    									<label id="name-error" class="error" for="name">@error('name') {{ $message }} @enderror</label>
-    								</div>
-    							</div>
-    							<div class="col-xxl-12 col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
-    								<div class="form-group">
-    									<label class="form-label">Publish or Unpublish City</label>
-    									<div class="form-check form-switch mt-2">
-    										<input type="hidden" name="status" value="0">
-    			                    		<input type="checkbox" name="status" class="form-check-input" id="status" value="1" {{ old('status') != '0' ? 'checked' : '' }}/>
-    										<label class="form-check-label" for="status">Do you want to publish this city ?</label>
-    			                      	</div>
-    			                    </div>
-    			                </div>
-    						</div>
-    						<div class="form-group mt-2 clearfix">
-    							<button type="submit" class="btn btn-primary float-end">Submit</button>
-    						</div>
-    					</form>
-    				</div>
-    			</div>
-    		</div>
-    	</div>
+        @include('admin.partials.flash_messages')
+        <div class="card">
+            <h5 class="card-header">Create New City</h5>
+            <div class="card-body">
+                <form action="{{ route('admin.cities.add') }}" method="POST" class="form-validation">
+                    @csrf
+                    <div class="mb-3">
+                        <label for="state_id" class="form-label">State <span class="text-danger">*</span></label>
+                        <select id="state_id" name="state_id" class="form-select select2 @error('state_id') is-invalid @enderror" required>
+                            <option value="">Select a state</option>
+                            @foreach($states as $state)
+                                <option value="{{ $state->id }}" @selected((string) old('state_id') === (string) $state->id)>
+                                    {{ $state->name }} ({{ $state->country?->name ?? 'Unknown country' }})
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('state_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="mb-3">
+                        <label for="name" class="form-label">City Name <span class="text-danger">*</span></label>
+                        <input id="name" type="text" name="name" maxlength="150" value="{{ old('name') }}" class="form-control @error('name') is-invalid @enderror" placeholder="Enter city name" required>
+                        @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label d-block">Status</label>
+                        <input type="hidden" name="status" value="0">
+                        <div class="form-check form-switch">
+                            <input type="checkbox" name="status" class="form-check-input" id="status" value="1" @checked((string) old('status', '1') === '1')>
+                            <label class="form-check-label" for="status">Active</label>
+                        </div>
+                        @error('status')<div class="text-danger small">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <a href="{{ route('admin.cities') }}" class="btn btn-light border">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Save City</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 </div>
 

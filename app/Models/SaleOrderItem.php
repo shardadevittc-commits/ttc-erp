@@ -27,6 +27,7 @@ class SaleOrderItem extends Model
         'dispatched_qty',
         'pending_qty',
         's_marked_completed',
+        'status',
         'item_remarks',
         'straightening',
         'point_discard',
@@ -49,6 +50,7 @@ class SaleOrderItem extends Model
         'size_id' => 'integer',
         'product_type' => 'integer',
         'created_by' => 'integer',
+        'status' => 'integer',
 
         'sale_item_prices' => 'decimal:3',
         'size_extra' => 'decimal:3',
@@ -81,6 +83,10 @@ class SaleOrderItem extends Model
     public const NOT_COMPLETED = 1;
 
     public const COMPLETED = 2;
+
+    public const STATUS_COMPLETED = 1;
+
+    public const STATUS_PENDING = 2;
 
     // Yes / No
     public const YES = 1;
