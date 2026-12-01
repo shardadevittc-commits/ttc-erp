@@ -17,7 +17,7 @@
 
 <aside class="sidebar-vertical" id="sidebarVertical">
     <div class="sidebar-brand-box">
-        <a href="{{ $isGateUser ? route('dashboard.gate') : route('dashboard') }}" class="sidebar-brand-link" title="TTC Robotronics">
+        <a href="{{ $isGateUser ? route('dashboard.gate') : route('dashboard.gate') }}" class="sidebar-brand-link" title="TTC Robotronics">
             <div class="sidebar-logo-card"><img src="{{ asset('assets/images/ttc-logo.png') }}" alt="TTC Robotronics" class="sidebar-brand-img"></div>
         </a>
         <button type="button" class="sidebar-close-btn d-lg-none" id="sidebarCloseBtn" onclick="closeSidebarMobile(event)" aria-label="Close Sidebar"><i class="fa-solid fa-xmark"></i></button>

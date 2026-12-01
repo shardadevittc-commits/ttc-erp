@@ -366,7 +366,7 @@ class PurchaseController extends Controller
         $sizes    = Size::query()->where('status', 1)->select(['id', 'size_name', 'created_at'])->get();
         $brands   = Brand::query()->where('status', 1)->select(['id', 'brand_name','created_at'])->get();
         $grades   = Grade::query()->where('status', 1)->select(['id', 'grade_name', 'created_at'])->get();
-
+        //echo"<pre>";print_r($listing->toArray());die;
         return view('admin.rawMaterials.index', compact('listing','products','sizes','brands', 'grades'));
     }
 
@@ -548,122 +548,122 @@ class PurchaseController extends Controller
     }*/
 
 
-public function printRM(Request $request, $id)
-{
-    // 1. Unload Weight Details
-    $unloadWeight = DB::table('unload_weights as uw')
-        ->leftJoin('grade as g', 'g.id', '=', 'uw.grade_id')
-        ->leftJoin('sizes as s', 's.id', '=', 'uw.size_id')
-        ->leftJoin('customers as c', 'c.id', '=', 'uw.cust_id')
-        ->leftJoin('products as p', 'p.id', '=', 'uw.product_id')
-        ->leftJoin('gate_and_gaadi as v', 'v.id', '=', 'uw.vehicle_id')
-        ->select(
-            'uw.id',
-            'uw.purchase_order_item_id',
-            'uw.received_qty',
-            'uw.actual_qty',
-            'uw.formlist',
-            'uw.grade_id',
-            'g.grade_name',
-            's.size_name',
-            'c.company_name',
-            'c.city_name',
-            'c.address',
-            'c.mobile',
-            'c.email',
-            'c.gst_no',
-            'p.product_name',
-            'v.truckno'
-        )
-        ->where('uw.id', $id)
-        ->first();
+    public function printRM(Request $request, $id)
+    {
+        // 1. Unload Weight Details
+        $unloadWeight = DB::table('unload_weights as uw')
+            ->leftJoin('grade as g', 'g.id', '=', 'uw.grade_id')
+            ->leftJoin('sizes as s', 's.id', '=', 'uw.size_id')
+            ->leftJoin('customers as c', 'c.id', '=', 'uw.cust_id')
+            ->leftJoin('products as p', 'p.id', '=', 'uw.product_id')
+            ->leftJoin('gate_and_gaadi as v', 'v.id', '=', 'uw.vehicle_id')
+            ->select(
+                'uw.id',
+                'uw.purchase_order_item_id',
+                'uw.received_qty',
+                'uw.actual_qty',
+                'uw.formlist',
+                'uw.grade_id',
+                'g.grade_name',
+                's.size_name',
+                'c.company_name',
+                'c.city_name',
+                'c.address',
+                'c.mobile',
+                'c.email',
+                'c.gst_no',
+                'p.product_name',
+                'v.truckno'
+            )
+            ->where('uw.purchase_order_item_id', $id)
+            ->first();
 
-    if (!$unloadWeight) {
-        abort(404, 'Unload Weight Not Found');
-    }
-
-    // 2. Get Grade Limits
-    $grade = DB::table('grade')
-        ->where('id', $unloadWeight->grade_id)
-        ->first();
-
-    // 3. Get Lab Results
-    $labResults = DB::table('lab_results')
-        ->where(
-            'purchase_order_item_id',
-            $unloadWeight->purchase_order_item_id
-        )
-        ->get();
-
-    // 4. Property Key Mapping
-    $properties = [];
-
-    foreach ($labResults as $labResult) {
-
-        $actualData = json_decode(
-            $labResult->actual_value ?? '[]',
-            true
-        );
-
-        if (!is_array($actualData)) {
-            continue;
+        if (!$unloadWeight) {
+            abort(404, 'Unload Weight Not Found');
         }
 
-        foreach ($actualData as $item) {
+        // 2. Get Grade Limits
+        $grade = DB::table('grade')
+            ->where('id', $unloadWeight->grade_id)
+            ->first();
 
-            $key = $item['property_key'] ?? null;
+        // 3. Get Lab Results
+        $labResults = DB::table('lab_results')
+            ->where(
+                'purchase_order_item_id',
+                $unloadWeight->purchase_order_item_id
+            )
+            ->get();
 
-            if (!$key) {
+        // 4. Property Key Mapping
+        $properties = [];
+
+        foreach ($labResults as $labResult) {
+
+            $actualData = json_decode(
+                $labResult->actual_value ?? '[]',
+                true
+            );
+
+            if (!is_array($actualData)) {
                 continue;
             }
 
-            // Grade table MIN/MAX columns
-            $minColumn = $key . '_min';
-            $maxColumn = $key . '_max';
+            foreach ($actualData as $item) {
 
-            $gradeMin = null;
-            $gradeMax = null;
+                $key = $item['property_key'] ?? null;
 
-            if ($grade) {
-                $gradeMin = property_exists($grade, $minColumn)
-                    ? $grade->{$minColumn}
-                    : null;
+                if (!$key) {
+                    continue;
+                }
 
-                $gradeMax = property_exists($grade, $maxColumn)
-                    ? $grade->{$maxColumn}
-                    : null;
+                // Grade table MIN/MAX columns
+                $minColumn = $key . '_min';
+                $maxColumn = $key . '_max';
+
+                $gradeMin = null;
+                $gradeMax = null;
+
+                if ($grade) {
+                    $gradeMin = property_exists($grade, $minColumn)
+                        ? $grade->{$minColumn}
+                        : null;
+
+                    $gradeMax = property_exists($grade, $maxColumn)
+                        ? $grade->{$maxColumn}
+                        : null;
+                }
+
+                $properties[$key] = [
+                    'property_key'  => $key,
+                    'property_name' => $item['property_name'] ?? $key,
+                    'unit'          => $item['unit'] ?? '',
+
+                    'min_value' => (
+                        $gradeMin !== null && $gradeMin !== ''
+                    ) ? $gradeMin : ($item['min_value'] ?? ''),
+
+                    'max_value' => (
+                        $gradeMax !== null && $gradeMax !== ''
+                    ) ? $gradeMax : ($item['max_value'] ?? ''),
+
+                    'actual_value' => $item['actual_value'] ?? '',
+                ];
             }
-
-            $properties[$key] = [
-                'property_key'  => $key,
-                'property_name' => $item['property_name'] ?? $key,
-                'unit'          => $item['unit'] ?? '',
-
-                'min_value' => (
-                    $gradeMin !== null && $gradeMin !== ''
-                ) ? $gradeMin : ($item['min_value'] ?? ''),
-
-                'max_value' => (
-                    $gradeMax !== null && $gradeMax !== ''
-                ) ? $gradeMax : ($item['max_value'] ?? ''),
-
-                'actual_value' => $item['actual_value'] ?? '',
-            ];
         }
+
+        // 5. Branch Details
+        $branch = Branch::first();
+
+        // 6. Pass Data To Blade
+        return view('admin.rawMaterials.print', compact(
+            'unloadWeight',
+            'labResults',
+            'properties',
+            'grade',
+            'branch'
+        ));
     }
-
-    // 5. Branch Details
-    $branch = Branch::first();
-
-    // 6. Pass Data To Blade
-    return view('admin.rawMaterials.print', compact(
-        'unloadWeight',
-        'labResults',
-        'properties',
-        'grade',
-        'branch'
-    ));
-}
 
 
     public function indexDM(Request $request)
