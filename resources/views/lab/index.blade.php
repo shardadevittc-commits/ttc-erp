@@ -328,6 +328,21 @@
         border-right: none;
     }
 
+    .lab-property-values span small {
+        display: block;
+        margin-bottom: 4px;
+        color: #687582;
+        font-size: 10px;
+    }
+
+    .lab-property-values span strong {
+        display: block;
+    }
+
+    .lab-property-values.lab-property-values--special {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .lab-actual-input {
         width: 100%;
         min-width: 0;
@@ -350,6 +365,35 @@
         border-color: #86b7fe;
         outline: 0;
         box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.15);
+    }
+
+    .lab-color-control {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .lab-color-toggle {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin: 0;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    .lab-color-picker {
+        width: 42px;
+        height: 32px;
+        flex: 0 0 42px;
+        padding: 2px;
+        cursor: pointer;
+    }
+
+    .lab-color-code {
+        font-size: 11px;
+        color: #596572;
     }
 
     .lab-info-box {
@@ -434,16 +478,28 @@ function hasValue(value) {
 */
 
 function getLabStage(item) {
-    const reactions = item.grade_reactions || [];
+    return item.actual_submitted ? 'completed' : 'actual';
+}
 
-    const allActualSaved = reactions.length > 0 &&
-        reactions.every(p => hasValue(p.actual_value));
+function updateLabListingItem(item) {
+    document.querySelectorAll(
+        'button[onclick="openLabDetails(this)"]'
+    ).forEach(rowButton => {
+        try {
+            const rowItem = JSON.parse(rowButton.getAttribute('data-item'));
 
-    if (!allActualSaved) {
-        return 'actual';
-    }
-
-    return 'completed';
+            if (
+                Number(rowItem.purchase_order_item_id) ===
+                Number(item.purchase_order_item_id)
+            ) {
+                rowItem.grade_reactions = item.grade_reactions;
+                rowItem.actual_submitted = item.actual_submitted;
+                rowButton.setAttribute('data-item', JSON.stringify(rowItem));
+            }
+        } catch (error) {
+            // Ignore malformed listing data.
+        }
+    });
 }
 
 /*
@@ -456,6 +512,7 @@ function renderDynamicGradeSections(item) {
     const container = document.getElementById('dynamicGradeSections');
 
     const reactions = item.grade_reactions || [];
+    const stage = getLabStage(item);
 
     const sections = [
         {
@@ -567,6 +624,123 @@ function renderDynamicGradeSections(item) {
         const propertiesHtml = category.properties.map(property => {
 
             const actualSaved = hasValue(property.actual_value);
+            const propertyKey = property.property_key;
+            const isMacroOrStepDown = [
+                'macro_test',
+                'step_down_test'
+            ].includes(propertyKey);
+            const isYesNoTest = [
+                'spark_test',
+                'ultrasonic_test',
+                'anti_mixup_test'
+            ].includes(propertyKey);
+            const isColorCode = propertyKey === 'color_code';
+            const savedValue = String(property.actual_value ?? '').toLowerCase();
+            const gradeModelValue =
+                property.min_value === null || property.min_value === ''
+                    ? 'null'
+                    : property.min_value;
+            const currentColor = String(
+                actualSaved ? property.actual_value : (property.min_value ?? '')
+            );
+            const pickerColor = /^#[0-9a-f]{6}$/i.test(currentColor)
+                ? currentColor
+                : '#000000';
+
+            let actualControl;
+
+            if (isMacroOrStepDown) {
+                actualControl = `
+                    <textarea
+                        class="lab-actual-input"
+                        data-property-key="${escapeHtml(propertyKey)}"
+                        rows="2"
+                        maxlength="255"
+                        ${actualSaved ? 'readonly' : ''}
+                    >${escapeHtml(actualSaved ? property.actual_value : '')}</textarea>
+                `;
+            } else if (isYesNoTest) {
+                const yesSelected = savedValue === 'yes' || savedValue === '1';
+                const noSelected = savedValue === 'no' || savedValue === '0';
+
+                actualControl = `
+                    <select
+                        class="lab-actual-input"
+                        data-property-key="${escapeHtml(propertyKey)}"
+                        ${actualSaved ? 'disabled' : ''}
+                    >
+                        <option value="">Select</option>
+                        <option value="Yes" ${yesSelected ? 'selected' : ''}>Yes</option>
+                        <option value="No" ${noSelected ? 'selected' : ''}>No</option>
+                    </select>
+                `;
+            } else if (isColorCode) {
+                actualControl = `
+                    <div class="lab-color-control">
+                        <label class="lab-color-toggle">
+                            <input
+                                type="checkbox"
+                                class="lab-color-enabled"
+                                ${actualSaved ? 'checked disabled' : ''}
+                            >
+                            <span>Set color</span>
+                        </label>
+                        <input
+                            type="color"
+                            class="lab-actual-input lab-color-picker"
+                            data-property-key="${escapeHtml(propertyKey)}"
+                            value="${escapeHtml(pickerColor)}"
+                            disabled
+                            aria-label="Actual color code"
+                        >
+                        <output class="lab-color-code">${escapeHtml(pickerColor.toUpperCase())}</output>
+                    </div>
+                `;
+            } else {
+                actualControl = `
+                    <input
+                        type="number"
+                        class="lab-actual-input"
+                        data-property-key="${escapeHtml(propertyKey)}"
+                        value="${escapeHtml(actualSaved
+                            ? property.actual_value
+                            : ''
+                        )}"
+                        placeholder="Actual"
+                        ${actualSaved ? 'readonly' : ''}
+                    >
+                `;
+            }
+
+            const propertyValues = isMacroOrStepDown || isYesNoTest || isColorCode
+                ? `
+                    <div class="lab-property-values lab-property-values--special">
+                        <span>
+                            <small>Grade</small>
+                            <strong>${escapeHtml(gradeModelValue)}</strong>
+                        </span>
+                        <span>
+                            <small>Actual Value</small>
+                            ${actualControl}
+                        </span>
+                    </div>
+                `
+                : `
+                    <div class="lab-property-values">
+                        <span>
+                            <small>Min</small>
+                            <strong>${escapeHtml(safeText(property.min_value, 'Min'))}</strong>
+                        </span>
+                        <span>
+                            <small>Max</small>
+                            <strong>${escapeHtml(safeText(property.max_value, 'Max'))}</strong>
+                        </span>
+                        <span>
+                            <small>Actual</small>
+                            ${actualControl}
+                        </span>
+                    </div>
+                `;
 
             return `
                 <div class="col-12 col-sm-6 col-xl-3">
@@ -582,31 +756,7 @@ function renderDynamicGradeSections(item) {
                             }
                         </div>
 
-                        <div class="lab-property-values">
-
-                            <span>
-                                ${escapeHtml(safeText(property.min_value, 'Min'))}
-                            </span>
-
-                            <span>
-                                ${escapeHtml(safeText(property.max_value, 'Max'))}
-                            </span>
-
-                            <span style="padding:4px;">
-                                <input
-                                    type="number"
-                                    class="lab-actual-input"
-                                    data-property-id="${Number(property.property_id)}"
-                                    value="${actualSaved
-                                        ? escapeHtml(property.actual_value)
-                                        : ''
-                                    }"
-                                    placeholder="Actual"
-                                    ${actualSaved ? 'readonly' : ''}
-                                >
-                            </span>
-
-                        </div>
+                        ${propertyValues}
 
                     </div>
 
@@ -624,19 +774,6 @@ function renderDynamicGradeSections(item) {
             </div>
         `;
     }).join('');
-
-    // Only three headings
-    container.insertAdjacentHTML('afterbegin', `
-        <div class="row g-3 mt-2">
-            <div class="col-12">
-                <div class="lab-property-values fw-bold text-center">
-                    <span>Min</span>
-                    <span>Max</span>
-                    <span>Actual</span>
-                </div>
-            </div>
-        </div>
-    `);
 
     updateSubmitButton(stage);
 }
@@ -676,15 +813,15 @@ function renderAdditionalDetails(item) {
         ['Customer', 'customer_name'],
         ['Purchase Order Item ID', 'purchase_order_item_id'],
         ['Production ID', 'production_id'],
-        
+
         ['PO Item Quantity', 'po_item_qty'],
         ['Received Quantity', 'received_qty'],
         ['Total Received for PO Item', 'total_received_qty'],
         ['Material Sent for Production', 'production_used_qty'],
-        
+
         ['PO Item Qty', 'po_item_qty'],
         ['Received Qty', 'received_qty'],
-        
+
         ['Order Price', 'order_price'],
         ['Received Price', 'received_price'],
         ['Furnace Heat No.', 'furnance_heat_no'],
@@ -792,12 +929,12 @@ async function submitLabDetails() {
     const stage = getLabStage(currentLabItem);
 
     if (stage !== 'actual') {
-        alert('All actual values are already saved.');
+        alert('Actual values have already been submitted.');
         return;
     }
 
     const inputs = document.querySelectorAll(
-        '#dynamicGradeSections .lab-actual-input:not([readonly])'
+        '#dynamicGradeSections .lab-actual-input:not([readonly]):not(:disabled)'
     );
 
     const values = [];
@@ -805,34 +942,30 @@ async function submitLabDetails() {
     for (const input of inputs) {
 
         const rawValue = input.value.trim();
+        const propertyKey = input.dataset.propertyKey;
 
         if (rawValue === '') {
-            alert('Please enter all actual values.');
-            input.focus();
-            return;
+            continue;
         }
 
-        const value = Number(rawValue);
-        const propertyId = Number(input.dataset.propertyId);
+        if (input.type === 'number') {
+            const value = Number(rawValue);
 
-        if (
-            !Number.isInteger(propertyId) ||
-            !Number.isFinite(value) ||
-            value < 0
-        ) {
-            alert('Please enter valid non-negative values.');
-            input.focus();
-            return;
+            if (!Number.isFinite(value) || value < 0) {
+                alert('Please enter valid non-negative values.');
+                input.focus();
+                return;
+            }
         }
 
         values.push({
-            property_id: propertyId,
-            value: value
+            property_key: propertyKey,
+            actual_value: rawValue
         });
     }
 
     if (!values.length) {
-        alert('No editable properties found.');
+        alert('Enter at least one actual value before saving.');
         return;
     }
 
@@ -876,6 +1009,11 @@ async function submitLabDetails() {
         const result = await response.json();
 
         if (!response.ok) {
+            if (response.status === 409 && result.actual_submitted === true) {
+                currentLabItem.actual_submitted = true;
+                renderDynamicGradeSections(currentLabItem);
+                updateLabListingItem(currentLabItem);
+            }
 
             if (response.status === 422 && result.errors) {
                 throw new Error(
@@ -892,13 +1030,15 @@ async function submitLabDetails() {
         values.forEach(saved => {
 
             const property = currentLabItem.grade_reactions.find(
-                p => Number(p.property_id) === Number(saved.property_id)
+                p => p.property_key === saved.property_key
             );
 
             if (property) {
-                property.actual_value = saved.value;
+                property.actual_value = saved.actual_value;
             }
         });
+
+        currentLabItem.actual_submitted = result.actual_submitted === true;
 
         alert(
             result.message || 'Actual values saved successfully.'
@@ -906,36 +1046,7 @@ async function submitLabDetails() {
 
         // Re-render updated properties
         renderDynamicGradeSections(currentLabItem);
-
-        // Update listing button data
-        document.querySelectorAll(
-            'button[onclick="openLabDetails(this)"]'
-        ).forEach(rowButton => {
-
-            try {
-
-                const rowItem = JSON.parse(
-                    rowButton.getAttribute('data-item')
-                );
-
-                if (
-                    Number(rowItem.purchase_order_item_id) ===
-                    Number(currentLabItem.purchase_order_item_id)
-                ) {
-
-                    rowItem.grade_reactions =
-                        currentLabItem.grade_reactions;
-
-                    rowButton.setAttribute(
-                        'data-item',
-                        JSON.stringify(rowItem)
-                    );
-                }
-
-            } catch (error) {
-                // Ignore malformed listing data.
-            }
-        });
+        updateLabListingItem(currentLabItem);
 
     } catch (error) {
 
@@ -961,6 +1072,24 @@ document.addEventListener('keydown', function(event) {
     if (event.key === 'Escape') {
         closeLabDetails();
     }
+});
+
+document.addEventListener('input', function(event) {
+    if (!event.target.matches('#dynamicGradeSections .lab-color-picker')) {
+        return;
+    }
+
+    const colorCode = event.target.parentElement.querySelector('.lab-color-code');
+    colorCode.textContent = event.target.value.toUpperCase();
+});
+
+document.addEventListener('change', function(event) {
+    if (!event.target.matches('#dynamicGradeSections .lab-color-enabled')) {
+        return;
+    }
+
+    const picker = event.target.parentElement.parentElement.querySelector('.lab-color-picker');
+    picker.disabled = !event.target.checked;
 });
 
 </script>

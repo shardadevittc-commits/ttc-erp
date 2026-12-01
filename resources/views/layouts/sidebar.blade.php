@@ -178,6 +178,12 @@
                 </li>
 
                 <li class="sidebar-item">
+                    <a href="{{ route('saleOrders.compliance-report-listing') }}" class="sidebar-link {{ request()->routeIs('saleOrders.compliance-report-listing') ? 'active' : '' }}">
+                        <i class="fa-solid fa-boxes-stacked nav-icon"></i>
+                        <span>Compliance Report</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
                     <a href="#productsCollapse" class="sidebar-link {{ $productsActive ? 'active' : '' }}" data-bs-toggle="collapse" data-bs-target="#productsCollapse" role="button" aria-expanded="{{ $productsActive ? 'true' : 'false' }}" aria-controls="productsCollapse"><i class="fa-solid fa-boxes nav-icon"></i><span>Manage Products</span><i class="fa-solid fa-chevron-down submenu-arrow"></i></a>
                     <div class="collapse {{ $productsActive ? 'show' : '' }}" id="productsCollapse">
                         <ul class="sidebar-submenu-list">

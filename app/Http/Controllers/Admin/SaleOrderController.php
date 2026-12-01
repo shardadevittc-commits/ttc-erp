@@ -212,4 +212,9 @@ class SaleOrderController extends Controller
         ));
     }
 
+    public function complianceReportListing(Request $request)
+    {
+        return view('admin.saleOrders.com_listing');
+    }
+
 }

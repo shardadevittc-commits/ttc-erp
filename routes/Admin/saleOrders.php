@@ -14,3 +14,5 @@ Route::match(['get', 'post'], '/sale-orders/{id}/edit', [SaleOrderController::cl
 Route::get('/sale-orders/{id}/delete', [SaleOrderController::class, 'destroy'])->whereNumber('id')->name('saleOrders.delete');
 
 Route::get('/sale-orders/{id}/print', [SaleOrderController::class, 'print'])->whereNumber('id')->name('saleOrders.print');
+
+Route::get('/sale-orders/compliance-report-listing', [SaleOrderController::class, 'complianceReportListing'])->name('saleOrders.compliance-report-listing');
