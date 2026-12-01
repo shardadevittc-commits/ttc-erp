@@ -563,7 +563,7 @@ class DispatchController extends Controller
             ->join('sale_orders as so', 'so.id', '=', 'dm.sale_order_id')
             ->join('sale_order_items as soi', 'soi.id', '=', 'dm.sale_order_item_id')
             ->leftJoin('products as product', 'product.id', '=', 'soi.product_id')
-            ->leftJoin('grades as grade', 'grade.id', '=', 'soi.grade_id')
+            ->leftJoin('grade', 'grade.id', '=', 'soi.grade_id')
             ->leftJoin('brands as brand', 'brand.id', '=', 'soi.brand_id')
             ->leftJoin('sizes as size', 'size.id', '=', 'soi.size_id')
             ->leftJoin('weights as weight', 'weight.id', '=', 'dm.weight_id')

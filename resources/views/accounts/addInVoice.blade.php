@@ -35,7 +35,7 @@
             </ul>
         </div>
     @endif
-
+    
     @php $materials = $gate->dispatchMaterials; @endphp
     <div class="card mb-4 gate-account-group" data-gate-id="{{ $gate->id }}">
         <div class="card-body">
@@ -316,6 +316,7 @@
         <div class="card mt-4">
             <div class="card-header">
                 <h5 class="mb-0">Add Invoice - {{ $partyName }} / {{ $gate->truckno }}</h5>
+                
                 <div class="small text-muted">Review the material subtotal above, enter invoice details, and check the live totals before submitting.</div>
             </div>
             <form method="POST" action="{{ route('accounts.invoice.store') }}" class="invoice-form" data-gate-id="{{ $gate->id }}" data-subtotal="{{ $subtotal }}" data-dispatch-tons="{{ $totalDispatchTons }}">
@@ -507,13 +508,34 @@
             </form>
         </div>
     @else
+    {{-- @php
+    pr($dispatch->toArray()); die;
+    @endphp --}}
         <div class="card mt-4">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">Invoice Details</h5>
+                @auth
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach ($materials as $dispatch)
+                            @foreach ($dispatch->finished_tc_entries ?? [] as $finishedLab)
+                                @if ($finishedLab->workOrderProcess)
+                                    <a
+                                        href="{{ route('invoice.final.tc', ['back_url' => url()->full(), $finishedLab->id, $finishedLab->workOrderProcess->id]) }}"
+                                        class="btn btn-outline-primary btn-sm no-print"
+                                        target="_blank"
+                                        rel="noopener noreferrer">
+                                        View Final TC #{{ $finishedLab->id }}
+                                    </a>
+                                @endif
+                            @endforeach
+                        @endforeach
+                    </div>
+                @endauth
                 <div class="d-flex align-items-center gap-2">
                     <a href="{{ route('accounts.invoice.bill', ['gate' => $gate->id]) }}" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">
                         <i class="fas fa-file-invoice me-1"></i>View Invoice Bill
                     </a>
+                    
                     <span class="badge bg-success">Invoice Submitted</span>
                 </div>
             </div>

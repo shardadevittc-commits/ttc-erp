@@ -3,8 +3,11 @@
 @section('title', 'Final Test Certificate | TTC Robotronics')
 
 @section('content')
+@php
+	$backUrl = request('back_url');
+@endphp
 <div class="d-flex justify-content-end gap-2 mb-3 tc-actions">
-    <a href="{{ route('lab.finished.index', $finishedLab->parent_id) }}" class="btn btn-sm btn-outline-secondary">
+    <a href="{{ @$backUrl ? $backUrl :  route('lab.finished.index', $finishedLab->parent_id) }}" class="btn btn-sm btn-outline-secondary">
         <i class="fas fa-arrow-left me-1"></i> Back
     </a>
     <button
