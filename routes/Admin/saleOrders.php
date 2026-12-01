@@ -16,3 +16,13 @@ Route::get('/sale-orders/{id}/delete', [SaleOrderController::class, 'destroy'])-
 Route::get('/sale-orders/{id}/print', [SaleOrderController::class, 'print'])->whereNumber('id')->name('saleOrders.print');
 
 Route::get('/sale-orders/compliance-report-listing', [SaleOrderController::class, 'complianceReportListing'])->name('saleOrders.compliance-report-listing');
+
+Route::post('/compliance-report/{id}/visual-inspection', [SaleOrderController::class, 'saveVisualInspection'])
+    ->whereNumber('id')
+    ->name('saleOrders.report.visual-inspection.save');
+
+Route::post('/compliance-report/{id}/packaging-compliance', [SaleOrderController::class, 'savePackagingCompliance'])
+    ->whereNumber('id')
+    ->name('saleOrders.report.packaging-compliance.save');
+
+Route::get('/compliance-report/{id}', [SaleOrderController::class, 'viewReport'])->name('saleOrders.report.view');
