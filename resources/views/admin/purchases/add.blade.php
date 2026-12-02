@@ -313,17 +313,13 @@
 
                                         {{-- Item --}}
                                         <td>
-                                            <select name="items[{{ $index }}][item_id]"
-                                                class="form-select item-name">
-
+                                            <select name="items[{{ $index }}][item_id]" class="form-select item-name" required>
                                                 <option value="">Select Item</option>
-
                                                 @foreach ($products ?? [] as $item)
                                                     <option value="{{ $item->id }}" @selected((string) ($itemRow['item_id'] ?? '') === (string) $item->id)>
                                                         {{ $item->product_name }}
                                                     </option>
                                                 @endforeach
-
                                             </select>
                                         </td>
 
@@ -360,7 +356,7 @@
                                                 style="height: 38px; overflow: hidden;">
 
                                                 <div style="width: 50%;">
-                                                    <select name="items[{{ $index }}][size]"class="form-select item-size border-0 rounded-0 shadow-none" style="height: 36px;" data-inline-add="size" data-add-url="{{ route('sizes.add') }}" data-add-field="size_name" data-add-label="Size">
+                                                    <select name="items[{{ $index }}][size]"class="form-select item-size border-0 rounded-0 shadow-none" style="height: 36px;" data-inline-add="size" data-add-url="{{ route('sizes.add') }}" data-add-field="size_name" data-add-label="Size" required>
                                                         <option value="">Select Size</option>
                                                         <option value="__add__">+ Add Size</option>
                                                         @foreach ($sizes ?? [] as $size)
@@ -373,9 +369,7 @@
                                                 </div>
 
                                                 <div style="width: 50%; border-left: 1px solid #dee2e6;">
-                                                    <select name="items[{{ $index }}][size_unit]"
-                                                            class="form-select border-0 rounded-0 shadow-none"
-                                                            style="height: 36px;">
+                                                    <select name="items[{{ $index }}][size_unit]" class="form-select border-0 rounded-0 shadow-none" style="height: 36px;" required>
                                                         <option value="">Select Unit</option>
                                                         @if(isset($units) && $units)
                                                         @foreach ($units ?? [] as $unit)
@@ -390,14 +384,13 @@
                                                         @endif
                                                     </select>
                                                 </div>
-
                                             </div>
                                         </td>
 
 
                                         {{-- Grade --}}
                                         <td>
-                                            <select name="items[{{ $index }}][grade]" class="form-select item-grade" data-inline-add="grade" data-add-url="{{ route('grades.add') }}" data-add-field="grade_name" data-add-label="Grade">
+                                            <select name="items[{{ $index }}][grade]" class="form-select item-grade" data-inline-add="grade" data-add-url="{{ route('grades.add') }}" data-add-field="grade_name" data-add-label="Grade" required>
 
                                                 <option value="">Select Grade</option>
                                                 <option value="__add__">+ Add Size</option>
@@ -412,44 +405,32 @@
 
                                         {{-- Length --}}
                                         <td>
-                                            <input type="text" name="items[{{ $index }}][length]"
-                                                class="form-control" value="{{ $itemRow['length'] ?? 'Standard' }}"
-                                                readonly>
+                                            <input type="text" name="items[{{ $index }}][length]" class="form-control" value="{{ $itemRow['length'] ?? 'Standard' }}" readonly>
                                         </td>
 
                                         {{-- Rate --}}
                                         <td>
-                                            <input type="number" step="0.01" min="0"
-                                                name="items[{{ $index }}][rate]" class="form-control"
-                                                placeholder="Rate" value="{{ $itemRow['rate'] ?? '' }}">
+                                            <input type="number" step="0.001" min="0" name="items[{{ $index }}][rate]" class="form-control" placeholder="Rate" value="{{ $itemRow['rate'] ?? '' }}" required>
                                         </td>
 
                                         {{-- Quantity --}}
                                         <td>
                                             <div class="row g-1">
-
                                                 <div class="col-6">
-                                                    <input type="number" step="0.001" min="0"
-                                                        name="items[{{ $index }}][qty]" class="form-control"
-                                                        placeholder="Qty" value="{{ $itemRow['qty'] ?? '' }}">
+                                                    <input type="number" step="0.001" min="0" name="items[{{ $index }}][qty]" class="form-control" placeholder="Qty" value="{{ $itemRow['qty'] ?? '' }}" required>
                                                 </div>
 
                                                 <div class="col-6">
-                                                    <select name="items[{{ $index }}][qty_unit]"
-                                                        class="form-select">
-
-                                                        <option value="">--Select Unit--</option>
-
-                                                        @foreach (['TONS', 'PCS', 'Litre'] as $qtyUnit)
+                                                    <select name="items[{{ $index }}][qty_unit]" class="form-select">
+                                                        <option value="">Select Unit</option>
+                                                        @foreach (['TONS','KGS', 'PCS'] as $qtyUnit)
                                                             <option value="{{ $qtyUnit }}"
                                                                 @selected((string) ($itemRow['qty_unit'] ?? '') === $qtyUnit)>
                                                                 {{ $qtyUnit }}
                                                             </option>
                                                         @endforeach
-
                                                     </select>
                                                 </div>
-
                                             </div>
                                         </td>
 
