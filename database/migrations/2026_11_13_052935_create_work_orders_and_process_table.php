@@ -66,7 +66,7 @@ return new class extends Migration
             $table->string('batch_no', 255)->nullable();
 
             $table->tinyInteger('pointing')->nullable()->default(2);
-            $table->tinyInteger('poin_discard')->default(2);
+            $table->tinyInteger('point_discard')->default(2);
             $table->tinyInteger('straightening')->default(2);
 
             $table->string('cutting_type', 100)->nullable();

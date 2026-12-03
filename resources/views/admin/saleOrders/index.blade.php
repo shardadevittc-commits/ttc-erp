@@ -277,11 +277,11 @@
 
     <div class="flex-grow-1 container-p-y">
 
-        @if (session('success'))
+       {{--  @if (session('success'))
             <div class="alert alert-success">
                 {{ session('success') }}
             </div>
-        @endif
+        @endif --}}
 
         <div class="card listing-block ajax-listing-loop">
 

@@ -47,7 +47,7 @@
                         <div class="small mt-1" id="gstStatus" role="status" aria-live="polite"></div>
                     </div>
                     <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-4 col-sm-4 col-12">
-                        <label class="form-label" for="company_name">Party Name <span class="text-danger">*</span></label>
+                        <label class="form-label" for="company_name">Party Name </label>
                         <input id="company_name" type="text" name="company_name" placeholder="Enter Party Name" class="form-control @error('company_name') is-invalid @enderror" value="{{ old('company_name', $customer?->company_name) }}" required>
                         @error('company_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>

@@ -38,7 +38,7 @@ return new class extends Migration
             $table->string('fs_size_unit', 255)->nullable()->default(null);
             $table->string('fs_observed_size', 255)->nullable()->default(null);
             $table->string('fs_observed_unit', 255)->nullable()->default(null);
-            $table->tinyInteger('poin_discard')->default(2)->comment('1 = yes, 2 = No (BB)');
+            $table->tinyInteger('point_discard')->default(2)->comment('1 = yes, 2 = No (BB)');
             $table->tinyInteger('straightening')->default(2)->comment('1 = yes, 2 = No (BB)');
 
 
@@ -47,7 +47,7 @@ return new class extends Migration
             $table->integer('total_full_bundle_count')->nullable()->default(null);
             $table->decimal('lose_bundle_weight', 20, 3)->nullable()->default(null);
             $table->integer('lose_bundle_count')->default(0);
-            
+
             $table->integer('created_by');
             $table->timestamps();
             $table->softDeletes('delete_at');

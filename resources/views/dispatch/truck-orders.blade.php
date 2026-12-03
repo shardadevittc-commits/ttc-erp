@@ -28,10 +28,10 @@
     <div class="alert alert-success">{{ session('success') }}</div>
 @endif
 
-@if($vehicleStatus === 'Vehicle Sent for Weight')
-    <div class="alert alert-info"><strong>{{ $vehicleStatus }}</strong> · Selected items are assigned to the Weight Department.</div>
-@elseif($vehicleStatus !== 'Pending')
-    <div class="alert alert-warning"><strong>Vehicle Status:</strong> {{ $vehicleStatus }}</div>
+ @if($vehicleStatus === 'Vehicle Sent for Weight')
+    <div class="alert alert-info"><strong>{{ $vehicleStatus }}</strong> · Selected items Vehicle are assigned to the Weight Department.</div>
+{{--@elseif($vehicleStatus !== 'Pending')
+    <div class="alert alert-warning"><strong>Vehicle Status:</strong> {{ $vehicleStatus }}</div>--}}
 @endif
 
 <div class="card mt-3 mb-4">
@@ -76,27 +76,27 @@
                 <table class="table table-bordered table-sm align-middle">
                     <thead class="table-light">
                         <tr>
-                            <th>Item 1</th>
-                            <th>Product {{-- / Category --}}2</th>
-                            <th>Grade 3</th>
-                            <th>Brand 4</th>
-                            <th>Size / Unit 5</th>
-                            <th>Order Quantity 6</th>
-                            <th>Size Extra 7</th>
-                            <th>Rate 8</th>
-                            <th>Purchase 9</th>
-                            <th>Production Entries 10</th>
-                            <th>Produced 11</th>
-                            <th>Production <br> Remaining / Status 12</th>
-                            {{-- <th>Production Status 13</th> --}}
-                            <th>Previously Dispatched 14</th>
-                            <th>This Truck 15</th>
-                            <th>Dispatch Status 16</th>
-                            <th>Dispatch Available 17</th>
-                            <th>{{-- Sale Item  --}}Dispatch Qty <strong>Tons </strong> 18</th>
-                            <th>{{-- Sale Item  --}}Pending Qty <strong>Tons</strong> 19</th>
-                            <th>Completion 20</th>
-                            <th>Bundle 21</th>
+                            <th>Item </th>
+                            <th>Product {{-- / Category --}}</th>
+                            <th>Grade </th>
+                            <th>Brand </th>
+                            <th>Size / Unit </th>
+                            <th>Order Quantity </th>
+                            <th>Size Extra </th>
+                            <th>Rate </th>
+                            <th>Purchase </th>
+                            <th>Production Entries </th>
+                            <th>Produced </th>
+                            <th>Production <br> Remaining / Status </th>
+                            {{-- <th>Production Status </th> --}}
+                            <th>Previously Dispatched </th>
+                            <th>This Truck </th>
+                            <th>Dispatch Status </th>
+                            <th>Dispatch Available </th>
+                            <th>{{-- Sale Item  --}}Dispatch Qty <strong>Tons </strong> </th>
+                            <th>{{-- Sale Item  --}}Pending Qty <strong>Tons</strong> </th>
+                            <th>Completion </th>
+                            <th>Bundle </th>
                             {{-- <th>Processing Details</th> --}}
                             <th>Item Remarks</th>
                         </tr>
@@ -163,7 +163,7 @@
                     </tbody>
                 </table>
             </div>
-            
+
             @foreach($order->items as $item)
                 <details class="mt-3">
                     <summary class="fw-semibold">

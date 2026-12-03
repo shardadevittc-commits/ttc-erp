@@ -96,6 +96,22 @@ class GradeController extends Controller
             return view('admin.grades.add_with_specs', compact('grade'));
         }
 
+        if ($request->expectsJson()) {
+            $validated = $request->validate([
+                'grade_name' => ['required', 'string', 'max:255'],
+            ]);
+
+            $gradeId = DB::table('grade')->insertGetId([
+                'grade_name' => $validated['grade_name'],
+                'gradetype' => 0,
+            ]);
+
+            return response()->json([
+                'id' => $gradeId,
+                'text' => $validated['grade_name'],
+            ], 201);
+        }
+
         // POST: Validation
         $validator = Validator::make($request->all(), [
             'grade_name' => 'required|string|max:255',

@@ -1,7 +1,10 @@
 @php
     $role = strtolower(auth()->user()->role->name ?? '');
     $roleId = (int)(auth()->user()->role_id ?? 0);
-    $isGateUser   = $roleId === 4 ;
+    // pr($roleId); die;
+    $isSaleUser   = $roleId === 2;
+    $isPurchaseUser   = $roleId === 3;
+    $isGateUser   = $roleId === 4;
     $isWeightUser = $roleId === 5;
     $isUnloadUser = $roleId === 6;
     $isLabUser    = $roleId === 8;
@@ -81,14 +84,18 @@
                         <span>Dashboard</span>
                     </a>
                 </li>
+                @php
+                    $active = str_contains(request()->path(), 'unload-materials');
+                    $active = str_contains(request()->path(), 'unloadmaterials');
+                @endphp
                 <li class="sidebar-item">
-                    <a href="{{ route('unloader.index') }}" class="sidebar-link {{ request()->routeIs('unloader.index') ? 'active' : '' }}">
+                    <a href="{{ route('unloader.index') }}" class="sidebar-link {{ $active ? 'active' : '' }}">
                         <i class="fa-solid fa-truck-pickup nav-icon"></i>
                         <span>Unload Materials</span>
                     </a>
                 </li>
                 <li class="sidebar-item">
-                    <a href="{{ route('unloader.vehicleHistory') }}" class="sidebar-link {{ request()->routeIs('unload-materials-history') ? 'active' : '' }}">
+                    <a href="{{ route('unloader.vehicleHistory') }}" class="sidebar-link {{ (request()->route()->getAction()['as'] == 'unloader.vehicleHistory') || $active ? 'active' : '' }}">
                         <i class="fa-solid fa-truck-pickup nav-icon"></i>
                         <span>Unload Materials History</span>
                     </a>
@@ -96,12 +103,12 @@
             @endif
 
             @if($isLabUser)
-                {{-- <li class="sidebar-item">
+                <li class="sidebar-item">
                     <a href="{{ route('dashboard.lab') }}" class="sidebar-link {{ request()->routeIs('dashboard.lab') ? 'active' : '' }}">
                         <i class="fa-solid fa-gauge-high nav-icon"></i>
                         <span>Dashboard</span>
                     </a>
-                </li> --}}
+                </li>
 
                 <li class="sidebar-item">
                     <a href="{{ route('lab.index') }}" class="sidebar-link {{ request()->routeIs('lab.index') ? 'active' : '' }}">
@@ -125,8 +132,35 @@
                     </a>
                 </li>
             @endif
-
-            @if(in_array($role,['admin','sale']))
+            @if($isSaleUser)
+                <li class="sidebar-item">
+                    <a href="{{ route('dashboard.sale') }}" class="sidebar-link {{ request()->routeIs('dashboard.sale') ? 'active' : '' }}">
+                        <i class="fa-solid fa-gauge-high nav-icon"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="{{ route('saleOrders') }}" class="sidebar-link {{ request()->routeIs('saleOrders*') ? 'active' : '' }}">
+                        <i class="fa-solid fa-cart-shopping nav-icon"></i>
+                        <span>Sale Orders</span>
+                    </a>
+                </li>
+            @endif
+            @if($isPurchaseUser)
+                <li class="sidebar-item">
+                    <a href="{{ route('dashboard.purchase') }}" class="sidebar-link {{ request()->routeIs('dashboard.purchase') ? 'active' : '' }}">
+                        <i class="fa-solid fa-gauge-high nav-icon"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="{{ route('purchase') }}" class="sidebar-link {{ request()->routeIs('purchase*') ? 'active' : '' }}">
+                        <i class="fa-solid fa-cart-shopping nav-icon"></i>
+                        <span>Purchase Orders</span>
+                    </a>
+                </li>
+            @endif
+            @if(in_array($role,['admin']))
                 <li class="sidebar-item"><a href="{{ route('dashboard') }}" class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"><i class="fa-solid fa-chart-pie nav-icon"></i><span>Dashboard</span><span class="sidebar-badge text-white" style="background-color:var(--primary-red);">Live</span></a></li>
 
                 <li class="sidebar-item">

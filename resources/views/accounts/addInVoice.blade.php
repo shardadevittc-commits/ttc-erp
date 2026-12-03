@@ -35,7 +35,7 @@
             </ul>
         </div>
     @endif
-    
+
     @php $materials = $gate->dispatchMaterials; @endphp
     <div class="card mb-4 gate-account-group" data-gate-id="{{ $gate->id }}">
         <div class="card-body">
@@ -316,7 +316,7 @@
         <div class="card mt-4">
             <div class="card-header">
                 <h5 class="mb-0">Add Invoice - {{ $partyName }} / {{ $gate->truckno }}</h5>
-                
+
                 <div class="small text-muted">Review the material subtotal above, enter invoice details, and check the live totals before submitting.</div>
             </div>
             <form method="POST" action="{{ route('accounts.invoice.store') }}" class="invoice-form" data-gate-id="{{ $gate->id }}" data-subtotal="{{ $subtotal }}" data-dispatch-tons="{{ $totalDispatchTons }}">
@@ -535,7 +535,7 @@
                     <a href="{{ route('accounts.invoice.bill', ['gate' => $gate->id]) }}" class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener">
                         <i class="fas fa-file-invoice me-1"></i>View Invoice Bill
                     </a>
-                    
+
                     <span class="badge bg-success">Invoice Submitted</span>
                 </div>
             </div>

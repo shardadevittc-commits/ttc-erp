@@ -390,10 +390,10 @@
 
                                         {{-- Grade --}}
                                         <td>
-                                            <select name="items[{{ $index }}][grade]" class="form-select item-grade" data-inline-add="grade" data-add-url="{{ route('grades.add') }}" data-add-field="grade_name" data-add-label="Grade" required>
+                                            <select name="items[{{ $index }}][grade]" class="form-select item-grade" data-inline-add="grade" data-add-url="{{ route('grades.add_with_specs') }}" data-add-field="grade_name" data-add-label="Grade" required>
 
                                                 <option value="">Select Grade</option>
-                                                <option value="__add__">+ Add Size</option>
+                                                <option value="__add__">+ Add Grade</option>
                                                 @foreach ($grades ?? [] as $grade)
                                                     <option value="{{ $grade->id }}" @selected((string) ($itemRow['grade'] ?? '') === (string) $grade->id)>
                                                         {{ $grade->grade_name }}
@@ -421,7 +421,7 @@
                                                 </div>
 
                                                 <div class="col-6">
-                                                    <select name="items[{{ $index }}][qty_unit]" class="form-select">
+                                                    <select name="items[{{ $index }}][qty_unit]" class="form-select" required>
                                                         <option value="">Select Unit</option>
                                                         @foreach (['TONS','KGS', 'PCS'] as $qtyUnit)
                                                             <option value="{{ $qtyUnit }}"

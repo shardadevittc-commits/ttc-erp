@@ -293,13 +293,13 @@
                                 <div class="row">
                                     <div class="col-md-12">
                                         <div class="form-check form-check-inline">
-                                            <input class="form-check-input" type="radio" name="poin_discard" id="annealingPointDiscardYes"
-                                                value="1" @checked(old('poin_discard', (string) ($workOrder->poin_discard ?? '')) === '1') required>
+                                            <input class="form-check-input" type="radio" name="point_discard" id="annealingPointDiscardYes"
+                                                value="1" @checked(old('point_discard', (string) ($workOrder->point_discard ?? '')) === '1') required>
                                             <label class="form-check-label" for="annealingPointDiscardYes">Yes</label>
                                         </div>
                                         <div class="form-check form-check-inline">
-                                            <input class="form-check-input" type="radio" name="poin_discard" id="annealingPointDiscardNo"
-                                                value="2" @checked(old('poin_discard', (string) ($workOrder->poin_discard ?? '')) === '2') required>
+                                            <input class="form-check-input" type="radio" name="point_discard" id="annealingPointDiscardNo"
+                                                value="2" @checked(old('point_discard', (string) ($workOrder->point_discard ?? '')) === '2') required>
                                             <label class="form-check-label" for="annealingPointDiscardNo">No</label>
                                         </div>
                                     </div>

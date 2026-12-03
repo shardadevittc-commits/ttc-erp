@@ -226,8 +226,10 @@
                     </div>
                 </div>
             @endif
-
             @if ($currentOperation >= 4)
+                @php
+                    $pointDiscard = old('point_discard',$workOrder->point_discard ?? $saleOrderItem->point_discard ?? '' );
+                @endphp
                 <div class="accordion-item shadow-sm border rounded mt-4">
                     <h2 class="accordion-header">
                         <button class="accordion-button {{ $currentOperation === 4 ? '' : 'collapsed' }} bg-success text-white"
@@ -243,14 +245,22 @@
                                 @csrf
                                 <div class="row">
                                     <div class="col-md-12">
+                                        <div class="col-md-12">
+                                            <div class="form-check form-check-inline">
+                                                <input
+                                                    class="form-check-input"
+                                                    type="radio"
+                                                    name="point_discard"
+                                                    id="brightBarPointDiscardYes"
+                                                    value="1"
+                                                    @checked((string) $pointDiscard == '1')
+                                                    required
+                                                >
+                                                <label class="form-check-label" for="brightBarPointDiscardYes">Yes</label>
+                                            </div>
                                         <div class="form-check form-check-inline">
-                                            <input class="form-check-input" type="radio" name="poin_discard" id="brightBarPointDiscardYes"
-                                                value="1" @checked(old('poin_discard', (string) ($workOrder->poin_discard ?? '')) === '1') required>
-                                            <label class="form-check-label" for="brightBarPointDiscardYes">Yes</label>
-                                        </div>
-                                        <div class="form-check form-check-inline">
-                                            <input class="form-check-input" type="radio" name="poin_discard" id="brightBarPointDiscardNo"
-                                                value="2" @checked(old('poin_discard', (string) ($workOrder->poin_discard ?? '')) === '2') required>
+                                            <input class="form-check-input" type="radio" name="point_discard" id="brightBarPointDiscardNo"
+                                                value="2" @checked((string) $pointDiscard == '2') required>
                                             <label class="form-check-label" for="brightBarPointDiscardNo">No</label>
                                         </div>
                                     </div>
@@ -267,6 +277,9 @@
             @endif
 
             @if ($currentOperation >= 5)
+                @php
+                    $straightening = old('straightening',$workOrder->straightening ?? $saleOrderItem->straightening ?? '' );
+                @endphp
                 <div class="accordion-item shadow-sm border rounded mt-4">
                     <h2 class="accordion-header">
                         <button class="accordion-button {{ $currentOperation === 5 ? '' : 'collapsed' }} bg-success text-white"
@@ -284,12 +297,12 @@
                                     <div class="col-md-12">
                                         <div class="form-check form-check-inline">
                                             <input class="form-check-input" type="radio" name="straightening" id="brightBarStraighteningYes"
-                                                value="1" @checked(old('straightening', (string) ($workOrder->straightening ?? '')) === '1') required>
+                                                value="1" @checked((string) $straightening == '1') required>
                                             <label class="form-check-label" for="brightBarStraighteningYes">Yes</label>
                                         </div>
                                         <div class="form-check form-check-inline">
                                             <input class="form-check-input" type="radio" name="straightening" id="brightBarStraighteningNo"
-                                                value="2" @checked(old('straightening', (string) ($workOrder->straightening ?? '')) === '2') required>
+                                                value="2" @checked((string) $straightening == '2') required>
                                             <label class="form-check-label" for="brightBarStraighteningNo">No</label>
                                         </div>
                                     </div>
