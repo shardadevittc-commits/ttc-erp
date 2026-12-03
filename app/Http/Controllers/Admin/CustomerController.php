@@ -71,7 +71,18 @@ class CustomerController extends Controller
             $validated = $request->validate($this->validationRules($request));
             $validated['gst_details'] = $this->decodeGstDetails($validated['gst_details'] ?? null);
             $validated['created_by'] = auth()->id();
-            Customer::create($validated);
+            $customer = Customer::create($validated);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Customer added successfully.',
+                    'customer' => [
+                        'id' => $customer->id,
+                        'company_name' => $customer->company_name,
+                        'cust_code' => $customer->cust_code,
+                    ],
+                ], 201);
+            }
 
             return redirect()->route('customers')->with('success', 'Customer added successfully.');
         }
@@ -98,8 +109,8 @@ class CustomerController extends Controller
 
     public function edit(Request $request, $id)
     {
-        // pr($request->toArray()); die;
         $customer = Customer::findOrFail($id);
+        // pr($customer->toArray());
 
         if ($request->isMethod('post')) {
             $request->merge(['gst_no' => strtoupper(trim((string) $request->input('gst_no')))]);
@@ -107,7 +118,8 @@ class CustomerController extends Controller
             $gstDetails = $this->decodeGstDetails($validated['gst_details'] ?? null);
             $validated['gst_details'] = $gstDetails ?? ($validated['gst_no'] === $customer->gst_no ? $customer->gst_details : null);
             $customer->update($validated);
-            // pr($customer); die;
+            $customer->city_name = $validated['city_name'];
+            $customer->save();
 
             return redirect()->route('customers')->with('success', 'Customer updated successfully.');
         }
@@ -226,17 +238,17 @@ class CustomerController extends Controller
             $gstUnique->ignore($customer->id);
             $codeUnique->ignore($customer->id);
         }
-
+// pr($request->toArray()); die;
         return [
             'company_name'  => ['required', 'string',   'max:255'],
-            'customer_name' => ['required', 'string',   'max:255'],
+            'customer_name' => ['nullable', 'string',   'max:255'],
             'cust_code'     => ['required', 'string',   'max:100', $codeUnique],
             'gst_no'        => ['required', 'string',   'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/', $gstUnique],
             'gst_details'   => ['nullable', 'json',     'max:50000'],
-            'email'         => ['required', 'email',    'max:255'],
+            'email'         => ['nullable', 'email',    'max:255'],
             'mobile'        => ['required', 'string',   'max:30'],
-            'country_id'    => ['required', 'integer',  'exists:countries,id'],
-            'state_id'      => ['required', 'integer',  Rule::exists('states', 'id')->where('country_id', $request->input('country_id'))],
+            'country_id'    => ['nullable', 'integer',  'exists:countries,id'],
+            'state_id'      => ['nullable', 'integer',  Rule::exists('states', 'id')->where('country_id', $request->input('country_id'))],
             'city_name'     => ['nullable', 'string',   'max:255'],
             'pincode'       => ['nullable', 'string',   'max:20'],
             'address'       => ['nullable', 'string',   'max:5000'],

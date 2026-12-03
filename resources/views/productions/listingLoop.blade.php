@@ -2,6 +2,8 @@
     @php
         $saleOrderItem = $productionHistory ? $item->saleOrderItem : $item;
         $workOrder = $productionHistory ? $item : null;
+        // pr($saleOrderItem->toArray()); die;
+
     @endphp
         {{-- pr($workOrder->toArray()); die; --}}
     <tr>
@@ -38,31 +40,32 @@
                 Pending
             @endif
         </td>
-        
+
             {{-- pr($saleOrderItem->toArray()); die; --}}
         @php
             $instructions = [];
             if (isset($saleOrderItem['spectroCheck']) && $saleOrderItem['spectroCheck']) {
                 $instructions[] = "SPECTRO / XRF Check: " . 'Yes';
-            } 
+            }
             if (isset($saleOrderItem['xrfCheck']) && $saleOrderItem['xrfCheck']) {
                 $instructions[] = "Mechanical Properties Check: " . 'Yes';
             }
             if (isset($saleOrderItem['straightening']) && $saleOrderItem['straightening']) {
-                $instructions[] = "Straightening: " . $saleOrderItem['straightening'];
-            } 
+                $instructions[] = "Straightening: " . ($saleOrderItem['straightening'] == 1 ? 'Yes' : '');
+            }
             if (isset($saleOrderItem['point_discard']) && $saleOrderItem['point_discard']) {
-                $instructions[] = "Point Discard: " . $saleOrderItem['point_discard'];
+                $instructions[] = "Point Discard: " . ($saleOrderItem['point_discard'] == 1 ? 'Yes' : '');
             }
             if (isset($saleOrderItem['phosphating']) && $saleOrderItem['phosphating']) {
-                $instructions[] = "Phosphating: " . $saleOrderItem['phosphating'];
+                $instructions[] = "Phosphating: " . ($saleOrderItem['phosphating'] == 1 ? 'Yes' : '');
             }
             if (isset($saleOrderItem['coating']) && $saleOrderItem['coating']) {
-                $instructions[] = "Coating: " . ucwords($saleOrderItem['coating']);
+                $instructions[] = "Coating: " . ($saleOrderItem['coating'] == 1 ? 'Yes' : '');
             }
             $finalText = implode("\n", $instructions);
+
         @endphp
-            
+
         <td class="btn-sm">
             @if ($workOrder)
                 <a href="{{ route('productions.workflow', ['workOrder' => $workOrder->id]) }}"

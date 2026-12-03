@@ -101,6 +101,7 @@
                                     data-item="{{ json_encode($item, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) }}">
                                     <i class="fas fa-eye"></i> View
                                 </button>
+
                                 @if(($item['finished_lab_available'] ?? false) && !empty($item['initial_lab_id']))
                                     <a
                                         href="{{ route('lab.finished.index', $item['initial_lab_id']) }}"
@@ -194,11 +195,9 @@
         </div>
 
         {{-- Additional Details --}}
-        <div class="lab-section-title mt-4">
-            Additional Details
-        </div>
+        <div class="lab-section-title mt-4 d-none" >Additional Details </div>
 
-        <div class="row g-3 mt-1" id="additionalFields"></div>
+        <div class="row g-3 mt-1 d-none" id="additionalFields" ></div>
 
     </div>
 </div>
@@ -684,23 +683,23 @@ function renderDynamicGradeSections(item) {
             } else if (isColorCode) {
                 actualControl = `
                     <div class="lab-color-control">
-                        <label class="lab-color-toggle">
-                            <input
-                                type="checkbox"
-                                class="lab-color-enabled"
-                                ${actualSaved ? 'checked disabled' : ''}
-                            >
-                            <span>Set color</span>
-                        </label>
+
+                        <output class="lab-color-code" style="display: inline-block;
+                            white-space: nowrap;
+                            width: auto;
+                            font-family: monospace;">
+                            ${escapeHtml(pickerColor.toUpperCase())}
+                        </output>
+                        <br>
                         <input
                             type="color"
                             class="lab-actual-input lab-color-picker"
                             data-property-key="${escapeHtml(propertyKey)}"
                             value="${escapeHtml(pickerColor)}"
-                            disabled
+
                             aria-label="Actual color code"
                         >
-                        <output class="lab-color-code">${escapeHtml(pickerColor.toUpperCase())}</output>
+
                     </div>
                 `;
             } else {
@@ -723,7 +722,7 @@ function renderDynamicGradeSections(item) {
                 ? `
                     <div class="lab-property-values lab-property-values--special">
                         <span>
-                            <small>Grade</small>
+                            <small>Initial Value</small>
                             <strong>${escapeHtml(gradeModelValue)}</strong>
                         </span>
                         <span>

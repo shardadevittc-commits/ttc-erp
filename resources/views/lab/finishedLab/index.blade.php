@@ -37,9 +37,9 @@
     <div class="card-body">
         <div class="row g-3 mb-4">
             <div class="col-md-3"><strong>Initial Lab ID:</strong> {{ $initialLab->id }}</div>
-            <div class="col-md-3"><strong>PO Item:</strong> {{ $purchaseOrderItem->id }}</div>
+            <div class="col-md-3"><strong>PO Item:</strong> {{ $purchaseOrderItem->product?->product_name ?? '-' }}</div>
             <div class="col-md-3"><strong>Customer:</strong> {{ $purchaseOrderItem->customer?->company_name ?? '-' }}</div>
-            <div class="col-md-3"><strong>Grade:</strong> {{ $purchaseOrderItem->grade?->grade ?? '-' }}</div>
+            <div class="col-md-3"><strong>Grade:</strong> {{ $purchaseOrderItem->grade?->grade_name ?? '-' }}</div>
             <div class="col-md-3"><strong>Size:</strong> {{ $purchaseOrderItem->size?->size_name ?? '-' }}</div>
             <div class="col-md-3"><strong>Total Received:</strong> {{ _rz($receivedQty) }} {{ $receivedUnit }}</div>
             <div class="col-md-3"><strong>Finished Lab Quantity:</strong> {{ _rz($finishedQty, 3) }} {{ $receivedUnit }}</div>

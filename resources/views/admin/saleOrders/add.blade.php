@@ -57,7 +57,7 @@
                         <select class="form-select select2" id="customer_id" name="customer_id" required>
                             <option value="">Select Customer</option>
                             @foreach ($customers as $customer)
-                                <option value="{{ $customer->id }}" @selected((string) old('customer_id', $saleOrder->customer_id ?? '') === (string) $customer->id)>
+                                <option value="{{ $customer->id }}" data-gst-no="{{ $customer->gst_no }}" @selected((string) old('customer_id', $saleOrder->customer_id ?? '') === (string) $customer->id)>
                                     {{ $customer->company_name }}{{ $customer->cust_code ? ' (' . $customer->cust_code . ')' : '' }}
                                 </option>
                             @endforeach

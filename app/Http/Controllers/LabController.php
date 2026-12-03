@@ -228,8 +228,7 @@ class LabController extends Controller
                     $initialLab,
                     $actualSubmitted
                 );
-                $finishedLabAvailable = $finishedLabData['eligible']
-                    || $finishedLabData['has_finished_labs'];
+                $finishedLabAvailable = $finishedLabData['eligible'] || $finishedLabData['has_finished_labs'];
             }
 
             /*
@@ -307,6 +306,7 @@ class LabController extends Controller
 
             ];
         }
+        // pr($unloaderData); die;
         //echo"<pre>";print_r($unloaderData);die;
         return view('lab.index', compact('unloaderData'));
     }
@@ -319,6 +319,7 @@ class LabController extends Controller
             'customer',
             'grade',
             'size',
+            'product',
         ])->findOrFail($labResult->purchase_order_item_id);
         abort_unless(
             (int) $labResult->grade_id === (int) $purchaseOrderItem->grade_id
@@ -327,11 +328,7 @@ class LabController extends Controller
         );
 
         $initialLabComplete = $this->isInitialLabComplete($labResult);
-        $finishedLabData = $this->finishedLabProcessData(
-            $purchaseOrderItem,
-            $labResult,
-            $initialLabComplete
-        );
+        $finishedLabData = $this->finishedLabProcessData($purchaseOrderItem,$labResult,$initialLabComplete);
         $processes = $finishedLabData['processes'];
         $receivedQty = $finishedLabData['received_qty'];
         $finishedQty = $finishedLabData['finished_qty'];
@@ -1045,11 +1042,7 @@ class LabController extends Controller
             ->firstOrFail();
     }
 
-    private function finishedLabProcessData(
-        PurchaseOrderItem $purchaseOrderItem,
-        LabResult $initialLab,
-        bool $initialLabComplete
-    ): array {
+    private function finishedLabProcessData(PurchaseOrderItem $purchaseOrderItem, LabResult $initialLab, bool $initialLabComplete): array {
         $processes = WorkOrderProcess::with([
             'saleOrderItem.product',
             'finishedLabResults',

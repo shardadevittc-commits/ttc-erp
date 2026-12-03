@@ -475,7 +475,7 @@
                             </div>
 
                             @php
-                                $rst = $materialIn->rstno ? :  $rstNo+1;
+                                $rst = isset($materialIn->rstno) && $materialIn->rstno+1 ? $rstNo+1 : 0;
                             @endphp
                             <div class="row">
                                 {{-- RST NO --}}
@@ -629,7 +629,7 @@
                                             <label for="unload_tare_weight"
                                                    class="form-label">
 
-                                                Unload Tare Weight (Kgs)
+                                                Tare Weight (Kgs)
 
                                                 <span class="required-star">*</span>
 
@@ -686,7 +686,7 @@
                                             <label for="material_weight"
                                                    class="form-label">
 
-                                                Material Weight (Kgs)
+                                                Unload Material Weight (Kgs)
 
                                             </label>
 

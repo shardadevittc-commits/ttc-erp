@@ -685,7 +685,7 @@ class ProductionController extends Controller
                 'fs_observed_unit' => ['required', Rule::in(['MM', 'THOU'])],
             ]),
             4 => $request->validate([
-                'poin_discard' => ['required', 'integer', Rule::in([1, 2])],
+                'point_discard' => ['required', 'integer', Rule::in([1, 2])],
             ]),
             5 => $request->validate([
                 'straightening' => ['required', 'integer', Rule::in([1, 2])],
@@ -726,7 +726,7 @@ class ProductionController extends Controller
                     break;
 
                 case 4:
-                    $lockedWorkOrder->poin_discard = (int) $validated['poin_discard'];
+                    $lockedWorkOrder->point_discard = (int) $validated['point_discard'];
                     break;
 
                 case 5:
@@ -820,9 +820,9 @@ class ProductionController extends Controller
 
             if ($operation !== 6) {
                 $scrapProcess = match ($operation) {
-                    2 => 'shotblastingAcidPickling',
-                    3 => 'pointing',
-                    5 => 'pointing_discard',
+                    1 => 'shotblastingAcidPickling',
+                    2 => 'pointing',
+                    4 => 'pointing_discard',
                     default => null,
                 };
                 if ($scrapProcess !== null) {
@@ -838,6 +838,7 @@ class ProductionController extends Controller
 
             $lockedWorkOrder->status = $operation === $finalOperation ? 'completed' : 'under_process';
             $lockedWorkOrder->current_operation = $operation + 1;
+            // pr($lockedWorkOrder->toArray); die;
             $lockedWorkOrder->save();
         });
     }
@@ -1261,7 +1262,7 @@ class ProductionController extends Controller
                 'fs_observed_unit' => ['required', Rule::in(['MM', 'THOU'])],
             ]),
             5 => $request->validate([
-                'poin_discard' => ['required', 'integer', Rule::in([1, 2])],
+                'point_discard' => ['required', 'integer', Rule::in([1, 2])],
             ]),
             6 => $request->validate([
                 'straightening' => ['required', 'integer', Rule::in([1, 2])],
@@ -1309,7 +1310,7 @@ class ProductionController extends Controller
                     break;
 
                 case 5:
-                    $lockedWorkOrder->poin_discard = (int) $validated['poin_discard'];
+                    $lockedWorkOrder->point_discard = (int) $validated['point_discard'];
                     break;
 
                 case 6:

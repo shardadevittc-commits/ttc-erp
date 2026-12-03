@@ -46,16 +46,16 @@
                         <div class="small mt-1" id="gstStatus" role="status" aria-live="polite"></div>
                     </div>
                     <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-4 col-sm-4 col-12">
-                        <label class="form-label" for="company_name">Party Name <span class="text-danger">*</span></label>
+                        <label class="form-label" for="company_name">Party Name </label>
                         <input id="company_name" type="text" name="company_name" placeholder="Enter Party Name" class="form-control @error('company_name') is-invalid @enderror" value="{{ old('company_name', $customer?->company_name) }}" required>
                         @error('company_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-4 col-sm-4 col-12">
-                        <label class="form-label" for="cust_code">Short Code <span class="text-danger">*</span></label>
+                        <label class="form-label" for="cust_code">Short Code </label>
                         <input id="cust_code" type="text" name="cust_code" placeholder="Enter Party Short Code" class="form-control @error('cust_code') is-invalid @enderror" value="{{ old('cust_code', $customer?->cust_code) }}" required>
                         @error('cust_code')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    
+
                     <div class="col-xxl-6 col-xl-6 col-lg-6 col-md-6 col-sm-12 col-12">
                         <label class="form-label" for="mobile">Contact No. <span class="text-danger">*</span></label>
                         <input id="mobile" type="text" name="mobile" placeholder="Enter Contact No." class="form-control @error('mobile') is-invalid @enderror" value="{{ old('mobile', $customer?->mobile) }}" required>
@@ -67,7 +67,7 @@
                         @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <input type="hidden" name="country_id" value="19">
-                    
+
                     <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-6 col-sm-6 col-12">
                         <label class="form-label" for="state_id">State <span class="text-danger">*</span></label>
                         <select id="state_id" name="state_id" class="form-select select2 @error('state_id') is-invalid @enderror" required>
@@ -78,10 +78,10 @@
                         </select>
                         @error('state_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
-                    
+
                     <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-6 col-sm-6 col-12">
                         <label class="form-label" for="city">City</label>
-                        <input id="city" type="text" name="city_name" placeholder="Enter City" class="form-control @error('city') is-invalid @enderror" value="{{ old('city', $customer?->city_name) }}">
+                        <input id="city" type="text" name="city_name" placeholder="Enter City" class="form-control @error('city_name') is-invalid @enderror" value="{{ old('city_name', $customer?->city_name) }}">
                         @error('city_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-xxl-4 col-xl-4 col-lg-4 col-md-6 col-sm-6 col-12">

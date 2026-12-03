@@ -366,8 +366,8 @@
         visibility: hidden !important;
     }
 
-    body.rm-printing-card .rm-print-card.is-print-target,
-    body.rm-printing-card .rm-print-card.is-print-target * {
+    body.rm-printing-card #main-wrapper .rm-print-card.is-print-target,
+    body.rm-printing-card #main-wrapper .rm-print-card.is-print-target * {
         visibility: visible !important;
     }
 

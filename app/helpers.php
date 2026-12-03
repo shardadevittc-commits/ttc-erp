@@ -79,14 +79,14 @@ function calculateProductionScrap(Request $request, WorkOrderProcess $workOrder)
 {
     // pr($request->toArray());
     // pr($request->filled('acid_pickling'));
-    // pr($workOrder); 
+    // pr($workOrder);
     // die;
     $activeProcess = (string) $request->input('processtype', '');
     $activeProcess2 = (string) $request->input('processtype2', '');
     $activeStatus = (string) $request->input('workStatus', '');
     $basicWeight = (float) $workOrder->material_send_for_work * 1000;
     $stages = [];
- 
+
     $acidSelection = $request->input('acid_pickling');
     if ($acidSelection === null && $activeProcess === 'shotblastingAcidPickling') {
         $acidSelection = match ($request->input('surface_process')) {
@@ -112,7 +112,7 @@ function calculateProductionScrap(Request $request, WorkOrderProcess $workOrder)
         }
     } elseif ($activeProcess === 'pointing' && ($request->input('pointyN') === 'pointingOpY' || (string) $request->input('pointing') === '1')) {
         $stages[] = ['stage_name' => 'pointing', 'loss_percentage' => 0.75, 'scrap_type' => 1, 'basic_weight' => $basicWeight];
-    } elseif ($activeProcess === 'pointing_discard' && ($request->input('pointdyN') === 'pointdy' || (string) $request->input('poin_discard') === '1')) {
+    } elseif ($activeProcess === 'pointing_discard' && ($request->input('pointdyN') === 'pointdy' || (string) $request->input('point_discard') === '1')) {
         $stages[] = ['stage_name' => 'point_discard', 'loss_percentage' => 1.75, 'scrap_type' => 1, 'basic_weight' => $basicWeight];
     }
 
@@ -275,7 +275,7 @@ function calculateProductionScrap(Request $request, WorkOrderProcess $workOrder)
         }
     } elseif ($activeProcess === 'pointing' && ($request->input('pointyN') === 'pointingOpY' || (string) $request->input('pointing') === '1')) {
         $stages[] = ['stage_name' => 'pointing', 'loss_percentage' => 0.75, 'scrap_type' => 1, 'basic_weight' => $basicWeight];
-    } elseif ($activeProcess === 'pointing_discard' && ($request->input('pointdyN') === 'pointdy' || (string) $request->input('poin_discard') === '1')) {
+    } elseif ($activeProcess === 'pointing_discard' && ($request->input('pointdyN') === 'pointdy' || (string) $request->input('point_discard') === '1')) {
         $stages[] = ['stage_name' => 'point_discard', 'loss_percentage' => 1.75, 'scrap_type' => 1, 'basic_weight' => $basicWeight];
     }
 

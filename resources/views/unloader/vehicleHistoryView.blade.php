@@ -85,7 +85,7 @@
                 <div class="card-body">
                     <label class="text-muted">Total Received Quantity</label>
                     <h3 class="mb-0">
-                        {{ number_format($receivedItems->sum('received_qty'), 2) }}
+                        {{ _rz($receivedItems->sum('received_qty')) }}
                     </h3>
                 </div>
             </div>
@@ -96,7 +96,7 @@
                 <div class="card-body">
                     <label class="text-muted">Total PO Quantity</label>
                     <h3 class="mb-0">
-                        {{ number_format($receivedItems->sum('po_item_qty'), 2) }}
+                        {{ _rz($receivedItems->sum('po_item_qty')) }}
                     </h3>
                 </div>
             </div>
@@ -191,11 +191,11 @@
                                 </th>
 
                                 <th>
-                                    {{ number_format($receivedItems->sum('po_item_qty'), 2) }}
+                                    {{ _rz($receivedItems->sum('po_item_qty')) }}
                                 </th>
 
                                 <th>
-                                    {{ number_format($receivedItems->sum('received_qty'), 2) }}
+                                    {{ _rz($receivedItems->sum('received_qty')) }}
                                 </th>
 
                                 <th colspan="7"></th>

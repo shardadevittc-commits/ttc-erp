@@ -21,7 +21,6 @@
                                 method="POST" class="common-form customer-form ajax-modal-form form-validation"
                                 data-cities-url="{{ route('customers.location.cities') }}"
                                 data-gst-url="{{ url('https://sheet.gstincheck.co.in/check/18189796bdcab5783baf477710e2562f') }}"
-                                onsubmit="event.preventDefault(); submitModalForm(this);"
                                 >
                                 @csrf
                                 <input type="hidden" name="gst_details" value="{{ old('gst_details') }}">

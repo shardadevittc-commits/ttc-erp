@@ -1,3 +1,24 @@
+function selectSaleOrderCustomer(customer) {
+    const $select = $('#saleOrderForm #customer_id');
+    if (!$select.length || !customer || customer.id === undefined || customer.id === null) {
+        return;
+    }
+
+    const customerId = String(customer.id);
+    const label = customer.company_name + (customer.cust_code ? ' (' + customer.cust_code + ')' : '');
+    const $option = $select.find('option').filter(function () {
+        return this.value === customerId;
+    });
+
+    if ($option.length) {
+        $option.text(label);
+    } else {
+        $select.append(new Option(label, customerId));
+    }
+
+    $select.val(customerId).trigger('change');
+}
+
 $(function () {
 
     const formSelector = '.customer-form';
@@ -134,61 +155,58 @@ $(function () {
 
         /* SUCCESS */
         .done(function (response) {
-            console.log('GST API Response:', response);
             const fields = response.fields || {};
-            const data = response.data || {};
-
-           if (data) {
-                $form.find('[name="company_name"]').val(data.tradeNam || '');
-                $form.find('[name="customer_name"]').val(data.lgnm || '');
-                $form.find('[name="cust_code"]').val(generateShortCode(data.tradeNam));
-                $form.find('[name="address"]').val(data.pradr.adr || '');
-                $form.find('[name="pincode"]').val(data.pradr.addr.pncd || '');
-                $form.find('[name="city_name"]').val(data.pradr.addr.dst || '');
-                $form.find('[name="state_id"]').val(data.pradr.addr.stcd || '');
-                // $form.find('[name="state_data"]').val(JSON.stringify(data.pradr));
-                $form.find('[name="gst_details"]').val(JSON.stringify(data));
-            }
-
-            function generateShortCode(name) {
-                return name.trim().split(/\s+/).map(word => word.charAt(0).toUpperCase()).join('');
-            }
-
+            const data = response.data || response.result || {};
+            const address = data.pradr && data.pradr.addr ? data.pradr.addr : {};
+            const companyName = fields.company_name || data.tradeNam || data.company_name || '';
 
             /* Populate GST fields  */
 
-            [
-                'company_name',
-                'email',
-                'mobile',
-                'address',
-                'pincode'
-            ].forEach(function (field) {
-                if (fields[field]) {
-                    $form.find('[name="' +field +'"]').val(fields[field]);
+            if (companyName) {
+                $form.find('[name="company_name"]').val(companyName);
+            }
+            if (data.lgnm) {
+                $form.find('[name="customer_name"]').val(data.lgnm);
+            }
+            ['email', 'mobile', 'address', 'pincode'].forEach(function (field) {
+                const value = fields[field] || (
+                    field === 'address' ? (data.pradr && data.pradr.adr) :
+                    field === 'pincode' ? address.pncd :
+                    data[field]
+                );
+                if (value) {
+                    $form.find('[name="' + field + '"]').val(value);
                 }
             });
 
-            /* Save GST details */
-            $form.find('#gst_details').val(JSON.stringify(response.details || {}));
-
-
-            /* Country / State / City from GST response */
-
-            const countryId = fields.country_id || $form.find('#country_id').val();
-
-
-            /* Set country if API returned country */
-            if (fields.country_id) {
-                $form.find('#country_id').val(String(fields.country_id));
+            if (companyName) {
+                $form.find('[name="cust_code"]').val(
+                    companyName.trim().split(/\s+/).map(function (word) {
+                        return word.charAt(0).toUpperCase();
+                    }).join('')
+                );
+            }
+            if (fields.city_name || address.dst) {
+                $form.find('[name="city_name"]').val(fields.city_name || address.dst);
+            }
+            if (fields.state_id) {
+                $form.find('[name="state_id"]').val(String(fields.state_id));
             }
 
-            /* Load State & City */
+            /* Save GST details */
+            $form.find('#gst_details').val(JSON.stringify(response.details || response.data || response));
 
-            if (countryId && fields.state_id) {
-                loadStates($form, countryId, fields.state_id, fields.city_id);
-            } else if (fields.country_id) {
-                loadStates($form,countryId);
+            if (response.customer) {
+                selectSaleOrderCustomer(response.customer);
+            } else {
+                const $customerSelect = $('#saleOrderForm #customer_id');
+                const $verifiedCustomer = $customerSelect.find('option').filter(function () {
+                    return String($(this).data('gst-no') || '').toUpperCase() === gstin;
+                }).first();
+
+                if ($verifiedCustomer.length) {
+                    $customerSelect.val($verifiedCustomer.val()).trigger('change');
+                }
             }
 
             /* Success message */
@@ -357,19 +375,22 @@ if($('.ajax-modal-form').length) {
     $.ajax({
         url: $form.attr('action'),
         type: 'POST',
+        dataType: 'json',
         data: $form.serialize(),
 
-        success: function () {
+        success: function (response) {
+            selectSaleOrderCustomer(response.customer);
             $modal.modal('hide');
             $form[0].reset();
 
             alert(response.message || 'Saved successfully.');
-
-            location.reload();
         },
 
         error: function (xhr) {
-            alert(xhr.status === 422 ? 'Please check the required fields.' : 'Something went wrong.');
+            const response = xhr.responseJSON || {};
+            const errors = response.errors || {};
+            const firstError = Object.keys(errors).length ? errors[Object.keys(errors)[0]][0] : null;
+            alert(response.message || firstError || (xhr.status === 422 ? 'Please check the required fields.' : 'Something went wrong.'));
         },
 
         complete: function () {

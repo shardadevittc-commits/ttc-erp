@@ -257,7 +257,7 @@ class FinidhedMaterialController extends Controller
             'Required size' => $size($w->fs_size, $w->fs_size_unit),
             'Observed size' => $size($w->fs_observed_size, $w->fs_observed_unit),
         ]);
-        $pointDiscard = $step('Point Discard', ['Point discard' => $yesNo($w->poin_discard)]);
+        $pointDiscard = $step('Point Discard', ['Point discard' => $yesNo($w->point_discard)]);
         $straightening = $step('Straightening', ['Straightening' => $yesNo($w->straightening)]);
         $bundles = fn (string $title) => $step($title, [
             'Full bundles' => (int) $w->total_full_bundle_count,

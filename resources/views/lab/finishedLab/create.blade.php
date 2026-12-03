@@ -50,7 +50,7 @@
             <div class="col-md-3"><strong>Material Sent:</strong> {{ number_format((float) $workOrderProcess->material_send_for_work, 3) }} {{ $materialUnit }}</div>
             <div class="col-md-3"><strong>Total Received:</strong> {{ number_format($receivedQty, 3) }} {{ $receivedUnit }}</div>
             <div class="col-md-3"><strong>Customer:</strong> {{ $purchaseOrderItem->customer?->company_name ?? '-' }}</div>
-            <div class="col-md-3"><strong>Grade:</strong> {{ $purchaseOrderItem->grade?->grade ?? '-' }}</div>
+            <div class="col-md-3"><strong>Grade:</strong> {{ $purchaseOrderItem->grade?->grade_name ?? '-' }}</div>
             <div class="col-md-3"><strong>Finished Material Weight:</strong> {{ number_format((float) $workOrderProcess->material_send_for_work, 3) }} {{ $materialUnit }}</div>
         </div>
     </div>
