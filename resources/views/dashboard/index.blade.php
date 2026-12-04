@@ -50,6 +50,53 @@
         transition: .2s ease;
     }
 
+    .dashboard-order-card {
+        display: block;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .dashboard-order-card:focus-visible {
+        outline: 3px solid rgba(229, 45, 63, .35);
+        outline-offset: 3px;
+    }
+
+    .dashboard-order-card.is-notifying {
+        border: 2px solid #e52d3f;
+        animation: order-notification-pulse 1.8s ease-in-out infinite;
+    }
+
+    .order-notification-badge {
+        display: inline-block;
+        border-radius: 999px;
+        background: #e52d3f;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.4;
+        padding: 3px 8px;
+        white-space: nowrap;
+    }
+
+    @keyframes order-notification-pulse {
+        0%, 100% {
+            background-color: #fff;
+            box-shadow: 0 0 0 0 rgba(229, 45, 63, .12);
+        }
+
+        50% {
+            background-color: #fff5f5;
+            box-shadow: 0 0 0 4px rgba(229, 45, 63, .08);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .dashboard-order-card.is-notifying {
+            animation: none;
+            background-color: #fff5f5;
+        }
+    }
+
     .dashboard-stat-card:hover {
         transform: translateY(-3px);
         box-shadow: 0 8px 24px rgba(15,23,42,.07);
@@ -300,10 +347,15 @@
 
         {{-- Purchase Orders --}}
         <div class="col-12 col-sm-6 col-xl-6">
-            <div class="dashboard-stat-card">
+            <a href="{{ route('purchase') }}" class="dashboard-stat-card dashboard-order-card{{ ($orderNotificationCounts['purchase'] ?? 0) > 0 ? ' is-notifying' : '' }}" data-order-card="purchase">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
-                        <div class="stat-label">Purchase Orders</div>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="stat-label mb-0">Purchase Orders</div>
+                            <span class="order-notification-badge" data-order-notification="purchase" @if (($orderNotificationCounts['purchase'] ?? 0) < 1) hidden @endif>
+                                NEW (<span data-order-notification-count>{{ $orderNotificationCounts['purchase'] ?? 0 }}</span>)
+                            </span>
+                        </div>
                         <div class="stat-value">
                             {{ _rz($stats['total_material_purchase'] ?? 0) }}
                         </div>
@@ -314,14 +366,19 @@
                         <i class="fas fa-truck-loading"></i>
                     </div>
                 </div>
-            </div>
+            </a>
         </div>
          {{-- Sale Orders --}}
         <div class="col-12 col-sm-6 col-xl-6">
-            <div class="dashboard-stat-card">
+            <a href="{{ route('saleOrders') }}" class="dashboard-stat-card dashboard-order-card{{ ($orderNotificationCounts['sale'] ?? 0) > 0 ? ' is-notifying' : '' }}" data-order-card="sale">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
-                        <div class="stat-label">Sale Orders</div>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="stat-label mb-0">Sale Orders</div>
+                            <span class="order-notification-badge" data-order-notification="sale" @if (($orderNotificationCounts['sale'] ?? 0) < 1) hidden @endif>
+                                NEW (<span data-order-notification-count>{{ $orderNotificationCounts['sale'] ?? 0 }}</span>)
+                            </span>
+                        </div>
                         <div class="stat-value">
                             {{ _rz($stats['total_saleorder_qty'] ?? 0) }}
                         </div>
@@ -332,7 +389,7 @@
                         <i class="fas fa-shopping-cart"></i>
                     </div>
                 </div>
-            </div>
+            </a>
         </div>
     </div>
 
@@ -934,6 +991,66 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     }
+
+    let orderNotificationRequest = null;
+    let orderNotificationPolling = null;
+
+    function updateOrderNotification(type, count) {
+        if (!Number.isSafeInteger(count) || count < 0) {
+            console.error('Received an invalid order notification count.');
+            return;
+        }
+
+        const card = document.querySelector('[data-order-card="' + type + '"]');
+        const badge = document.querySelector('[data-order-notification="' + type + '"]');
+        const badgeCount = badge ? badge.querySelector('[data-order-notification-count]') : null;
+
+        if (!card || !badge || !badgeCount) {
+            console.error('Order notification elements are missing from the dashboard.');
+            return;
+        }
+
+        badgeCount.textContent = String(count);
+        badge.hidden = count === 0;
+        badge.setAttribute('aria-label', 'NEW (' + count + ')');
+        card.classList.toggle('is-notifying', count > 0);
+    }
+
+    function refreshOrderNotifications() {
+        if (document.hidden || orderNotificationRequest) {
+            return;
+        }
+
+        orderNotificationRequest = $.ajax({
+            url: @json(route('dashboard.order-notifications')),
+            method: 'GET',
+            dataType: 'json'
+        }).done(function (counts) {
+            if (!counts || typeof counts !== 'object') {
+                console.error('Received an invalid order notification response.');
+                return;
+            }
+
+            updateOrderNotification('purchase', counts.purchase);
+            updateOrderNotification('sale', counts.sale);
+        }).fail(function (xhr, status, error) {
+            if (status !== 'abort') {
+                console.error('Unable to refresh order notifications.', error || status);
+            }
+        }).always(function () {
+            orderNotificationRequest = null;
+        });
+    }
+
+    orderNotificationPolling = window.setInterval(refreshOrderNotifications, 5000);
+    document.addEventListener('visibilitychange', refreshOrderNotifications);
+    window.addEventListener('pagehide', function () {
+        window.clearInterval(orderNotificationPolling);
+        if (orderNotificationRequest) {
+            orderNotificationRequest.abort();
+            orderNotificationRequest = null;
+        }
+    }, { once: true });
 
 });
 </script>

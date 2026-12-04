@@ -13,6 +13,7 @@ use App\Models\Unit;
 use App\Models\GateAndGaadi;
 use App\Models\Brand;
 use App\Models\Branch;
+use App\Services\OrderNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -65,8 +66,12 @@ class PurchaseController extends Controller
         return view('admin.purchases.index', compact('purchaseOrders'));
     } */
 
-    public function index(Request $request)
+    public function index(Request $request, OrderNotificationService $orderNotifications)
     {
+        if (!$request->ajax()) {
+            $orderNotifications->markViewed((int) $request->user()->getAuthIdentifier(), 'purchase');
+        }
+
         $query = PurchaseOrder::with([
             'customer',
             'saleOrder.customer',
