@@ -317,160 +317,278 @@ class SaleOrderController extends Controller
     }
 
 
-public function viewReport(Request $request, $id)
-{
-    $report = DB::table('work_orders_and_process as wop')
-        ->leftJoin('grade as g', 'g.id', '=', 'wop.grade_id')
-        ->leftJoin('sizes as s', 's.id', '=', 'wop.size_id')
-        ->leftJoin('sale_orders as so', 'so.id', '=', 'wop.sale_order_id')
-        ->leftJoin('sale_order_items as soi', 'soi.id', '=', 'wop.sale_order_item_id')
-        ->leftJoin('customers as c', 'c.id', '=', 'so.customer_id')
-        ->where('wop.id', $id)
-        ->select(
-            'wop.id',
-            'wop.sale_order_id',
-            'wop.purchase_order_id',
-            'wop.sale_order_item_id',
-            'wop.po_item_id',
-            'wop.grade_id',
-            'wop.size_id',
-            'wop.material_send_for_work',
-            'wop.heat_no',
-            'wop.created_at as work_order_date',
-            'g.grade_name',
-            's.size_name',
-            'so.customer_id',
-            'so.created_at as sale_order_date',
-            'soi.status',
-            'c.company_name'
-        )
-        ->first();
+    public function viewReport(Request $request, $id)
+    {
+        $report = DB::table('work_orders_and_process as wop')
+            ->leftJoin('grade as g', 'g.id', '=', 'wop.grade_id')
+            ->leftJoin('sizes as s', 's.id', '=', 'wop.size_id')
+            ->leftJoin('sale_orders as so', 'so.id', '=', 'wop.sale_order_id')
+            ->leftJoin('sale_order_items as soi', 'soi.id', '=', 'wop.sale_order_item_id')
+            ->leftJoin('customers as c', 'c.id', '=', 'so.customer_id')
+            ->where('wop.id', $id)
+            ->select(
+                'wop.id',
+                'wop.sale_order_id',
+                'wop.purchase_order_id',
+                'wop.sale_order_item_id',
+                'wop.po_item_id',
+                'wop.grade_id',
+                'wop.size_id',
+                'wop.material_send_for_work',
+                'wop.heat_no',
+                'wop.created_at as work_order_date',
+                'g.grade_name',
+                's.size_name',
+                'so.customer_id',
+                'so.created_at as sale_order_date',
+                'soi.status',
+                'c.company_name'
+            )
+            ->first();
 
-    if (!$report) {
-        abort(404, 'Work Order not found');
-    }
-
-    $labDetails = DB::table('lab_results')
-        ->where('workorder_id', $report->id)
-        ->where('purchase_order_item_id', $report->po_item_id)
-        ->where('finished_material_weight', $report->material_send_for_work)
-        ->select(
-            'id',
-            'workorder_id',
-            'purchase_order_item_id',
-            'finished_material_weight',
-            'actual_value',
-            'final_value',
-            'created_at as lab_date'
-        )
-        ->orderBy('created_at', 'desc')
-        ->get();
-
-    // JSON columns ko PHP arrays mein convert karein.
-    $labValues = $labDetails->map(function ($lab) {
-        foreach (['actual_value', 'final_value'] as $column) {
-            if (is_string($lab->{$column})) {
-                $decoded = json_decode($lab->{$column}, true);
-
-                $lab->{$column} = json_last_error() === JSON_ERROR_NONE
-                    && is_array($decoded)
-                        ? $decoded
-                        : [];
-            } elseif (!is_array($lab->{$column})) {
-                $lab->{$column} = [];
-            }
+        if (!$report) {
+            abort(404, 'Work Order not found');
         }
 
-        return $lab;
-    });
+        $labDetails = DB::table('lab_results')
+            ->where('workorder_id', $report->id)
+            ->where('purchase_order_item_id', $report->po_item_id)
+            ->where('finished_material_weight', $report->material_send_for_work)
+            ->select(
+                'id',
+                'workorder_id',
+                'purchase_order_item_id',
+                'finished_material_weight',
+                'actual_value',
+                'final_value',
+                'created_at as lab_date'
+            )
+            ->orderBy('created_at', 'desc')
+            ->get();
 
-    // Latest lab record report mein use hoga.
-    $lab = $labValues->first();
+        // JSON columns ko PHP arrays mein convert karein.
+        $labValues = $labDetails->map(function ($lab) {
+            foreach (['actual_value', 'final_value'] as $column) {
+                if (is_string($lab->{$column})) {
+                    $decoded = json_decode($lab->{$column}, true);
 
-    $inspection = ComplianceInspection::where('workorder_id', $report->id)->first();
+                    $lab->{$column} = json_last_error() === JSON_ERROR_NONE
+                        && is_array($decoded)
+                            ? $decoded
+                            : [];
+                } elseif (!is_array($lab->{$column})) {
+                    $lab->{$column} = [];
+                }
+            }
 
-    // final_value ko property_key ke hisaab se map karein.
-    $finalValueMap = collect($lab->final_value ?? [])
-        ->keyBy('property_key');
+            return $lab;
+        });
 
-    $saleOrderItem = SaleOrderItem::find($report->sale_order_item_id);
-    $grade = Grade::find($report->grade_id);
+        // Latest lab record report mein use hoga.
+        $lab = $labValues->first();
 
-    $report->report_date = now();
-    $report->production_date = $report->work_order_date;
-    $branch = Branch::latest()->first();
-    return view(
-        'admin.saleOrders.compliance_view',
-        compact(
-            'report',
-            'labDetails',
-            'labValues',
-            'lab',
-            'finalValueMap',
-            'saleOrderItem',
-            'grade',
-            'branch',
-            'inspection'
-        )
-    );
-}
+        $inspection = ComplianceInspection::where('workorder_id', $report->id)->first();
 
-public function saveVisualInspection(Request $request, int $id)
-{
-    return $this->saveComplianceSection($request, $id, 'visual');
-}
+        // final_value ko property_key ke hisaab se map karein.
+        $finalValueMap = collect($lab->final_value ?? [])
+            ->keyBy('property_key');
 
-public function savePackagingCompliance(Request $request, int $id)
-{
-    return $this->saveComplianceSection($request, $id, 'packaging');
-}
+        $saleOrderItem = SaleOrderItem::find($report->sale_order_item_id);
+        $grade = Grade::find($report->grade_id);
 
-private function saveComplianceSection(Request $request, int $id, string $section)
-{
-    abort_unless(
-        DB::table('work_orders_and_process')->where('id', $id)->exists(),
-        404,
-        'Work Order not found'
-    );
-
-    $fieldGroups = [
-        'visual' => [
-            'rust_free',
-            'burr_free',
-            'crack_free',
-            'smooth_finish',
-            'oil_coated',
-            'proper_bundling',
-        ],
-        'packaging' => [
-            'bundle_tagging',
-            'heat_number_tagging',
-            'rust_protection',
-            'end_protection',
-            'proper_packing',
-            'export_packing',
-        ],
-    ];
-    $fields = $fieldGroups[$section];
-    $validated = $request->validate(array_fill_keys($fields, 'sometimes|boolean'));
-
-    $inspection = ComplianceInspection::firstOrNew(['workorder_id' => $id]);
-
-    foreach ($fields as $field) {
-        $inspection->{$field} = (bool) ($validated[$field] ?? false);
+        $report->report_date = now();
+        $report->production_date = $report->work_order_date;
+        $branch = Branch::latest()->first();
+        return view(
+            'admin.saleOrders.compliance_view',
+            compact(
+                'report',
+                'labDetails',
+                'labValues',
+                'lab',
+                'finalValueMap',
+                'saleOrderItem',
+                'grade',
+                'branch',
+                'inspection'
+            )
+        );
     }
 
-    $inspection->{$section . '_status'} = true;
-    $inspection->save();
+    public function saveVisualInspection(Request $request, int $id)
+    {
+        return $this->saveComplianceSection($request, $id, 'visual');
+    }
 
-    $message = $section === 'visual'
-        ? 'Visual & Surface Inspection saved successfully.'
-        : 'Packaging Compliance saved successfully.';
+    public function savePackagingCompliance(Request $request, int $id)
+    {
+        return $this->saveComplianceSection($request, $id, 'packaging');
+    }
 
-    return redirect()
-        ->route('saleOrders.report.view', $id)
-        ->with('success', $message);
-}
+    private function saveComplianceSection(Request $request, int $id, string $section)
+    {
+        abort_unless(
+            DB::table('work_orders_and_process')->where('id', $id)->exists(),
+            404,
+            'Work Order not found'
+        );
 
+        $fieldGroups = [
+            'visual' => [
+                'rust_free',
+                'burr_free',
+                'crack_free',
+                'smooth_finish',
+                'oil_coated',
+                'proper_bundling',
+            ],
+            'packaging' => [
+                'bundle_tagging',
+                'heat_number_tagging',
+                'rust_protection',
+                'end_protection',
+                'proper_packing',
+                'export_packing',
+            ],
+        ];
+        $fields = $fieldGroups[$section];
+        $validated = $request->validate(array_fill_keys($fields, 'sometimes|boolean'));
+
+        $inspection = ComplianceInspection::firstOrNew(['workorder_id' => $id]);
+
+        foreach ($fields as $field) {
+            $inspection->{$field} = (bool) ($validated[$field] ?? false);
+        }
+
+        $inspection->{$section . '_status'} = true;
+        $inspection->save();
+
+        $message = $section === 'visual'
+            ? 'Visual & Surface Inspection saved successfully.'
+            : 'Packaging Compliance saved successfully.';
+
+        return redirect()
+            ->route('saleOrders.report.view', $id)
+            ->with('success', $message);
+    }
+
+    // SIZE WISE LISTING
+    /* public function sizeWiseindex(Request $request)
+    {
+        $listing = $this->saleOrderRepository->listing($request);
+        // pr($listing->toArray()); die;
+        if ($request->ajax()) {
+            return response()->json([
+                'status' => true,
+                'html' => view('admin.saleOrders.listingLoop', compact('listing'))->render(),
+                'page' => $listing->currentPage(),
+                'counter' => $listing->perPage(),
+                'count' => $listing->total(),
+                'lastPage' => $listing->lastPage(),
+                'pagination' => $listing->links('pagination::bootstrap-5')->toHtml(),
+            ]);
+        }
+
+        return view('admin.saleOrders.sizeWiseListing.index', compact('listing'));
+    } */
+
+    public function sizeWiseindex(Request $request)
+    {
+        $listing = SaleOrderItem::query()
+            ->with([
+                'saleOrder.customer',
+                'product',
+                'grade',
+                'brand',
+                'size',
+                'createdBy',
+            ])
+            
+            ->when($request->filled('search'), function ($query) use ($request) {
+                $search = $request->search;
+
+                $query->where(function ($q) use ($search) {
+                    $q->where('item_remarks', 'LIKE', "%{$search}%")
+                        ->orWhereHas('product', function ($product) use ($search) {
+                            $product->where('name', 'LIKE', "%{$search}%");
+                        })
+                        ->orWhereHas('saleOrder', function ($order) use ($search) {
+                            $order->where('order_no', 'LIKE', "%{$search}%");
+                        });
+                });
+            })
+            ->when($request->filled('product_id'), function ($query) use ($request) {
+                $query->where('product_id', $request->product_id);
+            })
+            ->when($request->filled('grade_id'), function ($query) use ($request) {
+                $query->where('grade_id', $request->grade_id);
+            })
+            ->when($request->filled('brand_id'), function ($query) use ($request) {
+                $query->where('brand_id', $request->brand_id);
+            })
+            ->when($request->filled('size_id'), function ($query) use ($request) {
+                $query->where('size_id', $request->size_id);
+            })
+            ->when($request->filled('status'), function ($query) use ($request) {
+                $query->where('status', $request->status);
+            })
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+        if ($request->ajax()) {
+            return response()->json([
+                'status' => true,
+                'html' => view('admin.saleOrders.sizeWiseListing.listingLoop', compact('listing'))->render(),
+                'page' => $listing->currentPage(),
+                'counter' => $listing->perPage(),
+                'count' => $listing->total(),
+                'lastPage' => $listing->lastPage(),
+                'pagination' => $listing->links('pagination::bootstrap-5')->toHtml(),
+            ]);
+        }
+        // Product Listing
+        $products = Product::whereIn('id', function ($query) {
+            $query->select('product_id')
+                ->from('sale_order_items')
+                ->whereNotNull('product_id')
+                ->whereNull('deleted_at')
+                ->distinct();
+        })->orderBy('product_name')->get();
+
+        // Grade Listing
+        $grades = Grade::whereIn('id', function ($query) {
+            $query->select('grade_id')
+                ->from('sale_order_items')
+                ->whereNotNull('grade_id')
+                ->whereNull('deleted_at')
+                ->distinct();
+        })->orderBy('grade_name')->get();
+
+        // Size Listing
+        $sizes = Size::whereIn('id', function ($query) {
+            $query->select('size_id')
+                ->from('sale_order_items')
+                ->whereNotNull('size_id')
+                ->whereNull('deleted_at')
+                ->distinct();
+        })->orderBy('size_name')->get();
+
+        // Customer Listing
+        $customers = Customer::whereIn('id', function ($query) {
+            $query->select('sale_orders.customer_id')
+                ->from('sale_order_items')
+                ->join('sale_orders', 'sale_orders.id', '=', 'sale_order_items.sale_order_id')
+                ->whereNotNull('sale_orders.customer_id')
+                ->whereNull('sale_order_items.deleted_at')
+                ->distinct();
+        })->orderBy('company_name')->get();
+        return view('admin.saleOrders.sizeWiseListing.index', compact(
+            'listing',
+            'products',
+            'grades',
+            'sizes',
+            'customers'
+            ));
+    }
 
 }

@@ -198,9 +198,21 @@
                     </a>
                 </li>
                 <li class="sidebar-item">
+                    <a href="{{ route('scrapDispatch.history') }}" class="sidebar-link {{ request()->routeIs('scrapDispatch.history') ? 'active' : '' }}">
+                        <i class="fa-solid fa-clock-rotate-left nav-icon"></i>
+                        <span>Scrap Dispatch History</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
                     <a href="{{ route('finishedMaterial') }}" class="sidebar-link {{ request()->routeIs('finishedMaterial*') ? 'active' : '' }}">
                         <i class="fa-solid fa-boxes-stacked nav-icon"></i>
                         <span>FM Stock</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="{{ route('sizeWiseindex') }}" class="sidebar-link {{ request()->routeIs('sizeWiseindex*') ? 'active' : '' }}">
+                        <i class="fa-solid fa-boxes-stacked nav-icon"></i>
+                        <span>Size Report</span>
                     </a>
                 </li>
 

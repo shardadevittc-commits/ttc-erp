@@ -186,6 +186,13 @@
         color: #db2777;
     }
 
+    .dashboard-date-filter {
+        background: #fff;
+        border: 1px solid #edf0f5;
+        border-radius: 14px;
+        padding: 18px 22px;
+    }
+
     @media(max-width: 767px) {
         .dashboard-hero-card {
             padding: 22px;
@@ -253,6 +260,40 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <div class="dashboard-date-filter mb-4">
+        <form method="GET" action="{{ route('dashboard') }}" class="row g-2 align-items-end">
+            <div class="col-12 col-md-4 col-lg-3">
+                <label for="dashboard-period" class="form-label small mb-1">Dashboard date range</label>
+                <select id="dashboard-period" name="period" class="form-select form-select-sm">
+                    <option value="today" @selected($period === 'today')>Today</option>
+                    <option value="week" @selected($period === 'week')>Current Week</option>
+                    <option value="month" @selected($period === 'month')>Current Month</option>
+                    <option value="year" @selected($period === 'year')>Current Year</option>
+                    <option value="custom" @selected($period === 'custom')>Custom Date Range</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-3 col-lg-2 dashboard-custom-date" data-custom-date>
+                <label for="dashboard-from-date" class="form-label small mb-1">From Date</label>
+                <input id="dashboard-from-date" type="date" name="from_date" class="form-control form-control-sm"
+                    value="{{ $universalFilter['from_date'] }}" @required($period === 'custom')>
+            </div>
+            <div class="col-6 col-md-3 col-lg-2 dashboard-custom-date" data-custom-date>
+                <label for="dashboard-to-date" class="form-label small mb-1">To Date</label>
+                <input id="dashboard-to-date" type="date" name="to_date" class="form-control form-control-sm"
+                    value="{{ $universalFilter['to_date'] }}" @required($period === 'custom')>
+            </div>
+            <div class="col-12 col-md-auto">
+                <button type="submit" class="btn btn-primary btn-sm">
+                    Apply Filter
+                    <span class="spinner-border spinner-border-sm ms-1 d-none" role="status" aria-hidden="true"></span>
+                </button>
+            </div>
+            <div class="col-12">
+                <small class="text-muted">Applies to dashboard statistics, charts, activity, and reports: {{ $dashboardRangeLabel }}</small>
+            </div>
+        </form>
     </div>
 
     <div class="row g-3 mb-4">
@@ -446,33 +487,74 @@
 
     </div>
 
-
     {{-- ==========================================
         4. CHART SECTION
     =========================================== --}}
-    <div class="row g-3 mb-4">
 
+    <div class="row g-3 mb-4">
+        <div class="col-12">
+            <div class="dashboard-panel">
+
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <div>
+                        <div class="dashboard-panel-title">Order Report</div>
+                        <div class="text-muted small">
+                            Current range:
+                            {{ $personalFilters['order_report']['from'] && $personalFilters['order_report']['to']
+                                ? $personalFilters['order_report']['from'] . ' - ' . $personalFilters['order_report']['to']
+                                : $dashboardRangeLabel }}
+                        </div>
+                    </div>
+                    <div>
+                        @include('dashboard.partials.date-filter', [
+                            'sectionKey' => 'order_report'
+                        ])
+                    </div>
+                </div>                
+
+                {{-- Order Report Chart Data --}}
+                <div id="orderReportChartData"
+                    data-sale="{{ $orderReport['sale_quantity'] ?? 0 }}"
+                    data-purchase="{{ $orderReport['purchase_quantity'] ?? 0 }}"
+                    data-dispatch="{{ $orderReport['dispatch_quantity'] ?? 0 }}">
+                </div>
+
+                <div class="mt-4" style="height:350px;">
+                    <canvas id="orderReportChart"></canvas>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
         {{-- Material & Production Chart --}}
         <div class="col-12 col-xl-8">
             <div class="dashboard-panel">
+
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div>
                         <div class="dashboard-panel-title">
                             Material & Production Overview
                         </div>
+
                         <div class="dashboard-panel-subtitle">
-                            Last 7 days performance
+                            {{ $dashboardRangeLabel }} performance
                         </div>
                     </div>
+                </div>
 
-                    <span class="badge bg-light text-primary">
-                        Last 7 Days
-                    </span>
+                {{-- Chart Data --}}
+                <div id="materialProductionChartData"
+                    data-labels='@json($chartLabels ?? [])'
+                    data-material-sent='@json($chartMaterialSent ?? [])'
+                    data-finished-production='@json($chartFinishedProduction ?? [])'>
                 </div>
 
                 <div style="height:310px;position:relative;">
                     <canvas id="materialProductionChart"></canvas>
                 </div>
+
             </div>
         </div>
 
@@ -545,6 +627,89 @@
 
     </div>
 
+    @php
+        $listingSections = [
+            ['filterKey' => 'buyers', 'title' => 'Top Buyers', 'subtitle' => 'Sale order quantity by customer', 'rows' => $topBuyers, 'name' => 'company_name', 'quantity' => 'quantity_tons', 'quantityLabel' => 'Sale Quantity (Tons)'],
+            ['filterKey' => 'suppliers', 'title' => 'Top Suppliers', 'subtitle' => 'Purchased quantity by supplier', 'rows' => $topSuppliers, 'name' => 'company_name', 'quantity' => 'quantity_tons', 'quantityLabel' => 'Purchase Quantity (Tons)'],
+            ['filterKey' => 'sale_products', 'title' => 'Top Sale Products', 'subtitle' => 'Sale order quantity by product', 'rows' => $topSaleProducts, 'name' => 'product_name', 'quantity' => 'quantity_tons', 'quantityLabel' => 'Sold Quantity (Tons)'],
+            ['filterKey' => 'underrate_products', 'title' => 'Top Underrate Products', 'subtitle' => 'Sale rate compared with purchase rates linked to the same sale order and grade', 'rows' => $topUnderrateProducts, 'underrate' => true],
+        ];
+    @endphp
+
+    <div class="row g-3 mb-4">
+        @foreach ($listingSections as $section)
+            <div class="col-6">
+                <div class="dashboard-panel">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="dashboard-panel-title">{{ $section['title'] }}</div>
+                            <div class="dashboard-panel-subtitle">{{ $section['subtitle'] }}</div>
+                        </div>
+                        <div class="text-muted small">
+                            {{-- Current range: --}}
+                            {{ $personalFilters[$section['filterKey']]['from'] && $personalFilters[$section['filterKey']]['to']
+                                ? $personalFilters[$section['filterKey']]['from'] . ' - ' . $personalFilters[$section['filterKey']]['to']
+                                : $dashboardRangeLabel }}
+                        </div>
+                    </div>
+                    <details class="mt-2">
+                        <summary class="btn btn-sm btn-outline-dark"><i class="fas fa-filter me-1"></i></summary>
+
+                        <div class="mt-3">
+                            @include('dashboard.partials.date-filter', [
+                                'sectionKey' => $section['filterKey']
+                            ])
+                        </div>
+                    </details>
+                    {{-- @include('dashboard.partials.date-filter', ['sectionKey' => $section['filterKey']]) --}}
+
+                    <div class="table-responsive mt-3">
+                        <table class="table dashboard-table table-hover mb-0">
+                            <thead>
+                                @if (!empty($section['underrate']))
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Product</th>
+                                        <th>Sale Rate</th>
+                                        <th>Purchase Rate</th>
+                                        <th>Rate Difference</th>
+                                    </tr>
+                                @else
+                                    <tr>
+                                        <th>#</th>
+                                        <th>{{ str_contains($section['title'], 'Buyers') ? 'Customer' : (str_contains($section['title'], 'Suppliers') ? 'Supplier' : 'Product') }}</th>
+                                        <th class="text-end">{{ $section['quantityLabel'] }}</th>
+                                    </tr>
+                                @endif
+                            </thead>
+                            <tbody>
+                                @forelse ($section['rows'] as $index => $row)
+                                    <tr>
+                                        <td>{{ $index + 1 }}</td>
+                                        <td>{{ data_get($row, !empty($section['underrate']) ? 'product_name' : $section['name']) ?? 'N/A' }}</td>
+                                        @if (!empty($section['underrate']))
+                                            <td>{{ number_format((float) $row->sale_rate, 3) }}</td>
+                                            <td>{{ number_format((float) $row->purchase_rate, 3) }}</td>
+                                            <td class="{{ $row->rate_difference < 0 ? 'text-danger fw-semibold' : '' }}">{{ number_format((float) $row->rate_difference, 3) }}</td>
+                                        @else
+                                            <td class="text-end">{{ number_format((float) $row->{$section['quantity']}, 3) }} Tons</td>
+                                        @endif
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="{{ !empty($section['underrate']) ? 5 : 3 }}" class="text-center py-4 text-muted">
+                                            <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
+                                            No records found for this date range.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        @endforeach
+    </div>
 
     {{-- ==========================================
         5. RECENT WEIGHBRIDGE TRANSACTIONS
@@ -563,14 +728,52 @@
                             Latest 10 weighbridge records
                         </div>
                     </div>
+                    <div class="d-flex flex-wrap align-items-center gap-3 mt-2 mt-md-0">
+
+                    <form id="weighbridge-filter-form" method="GET" action="{{ route('dashboard') }}"
+                        class="d-flex flex-wrap align-items-center gap-3">
+                        @foreach ($universalFilter as $name => $value)
+                            <input type="hidden" name="{{ $name }}" value="{{ $value }}">
+                        @endforeach
+                        @foreach ($personalFilterKeys as $filterKey)
+                            @if ($personalFilters[$filterKey]['from'])
+                                <input type="hidden" name="{{ $filterKey }}_from" value="{{ $personalFilters[$filterKey]['from'] }}">
+                                <input type="hidden" name="{{ $filterKey }}_to" value="{{ $personalFilters[$filterKey]['to'] }}">
+                            @endif
+                        @endforeach
+
+                        <label class="d-flex align-items-center gap-1 mb-0">
+                            <input type="radio" name="weighbridge_filter" value="all" @checked($weighbridgeFilter === 'all')>
+                            <span>All</span>
+                        </label>
+
+                        <label class="d-flex align-items-center gap-1 mb-0">
+                            <input type="radio" name="weighbridge_filter" value="in" @checked($weighbridgeFilter === 'in')>
+                            <span>Material IN</span>
+                        </label>
+
+                        <label class="d-flex align-items-center gap-1 mb-0">
+                            <input type="radio" name="weighbridge_filter" value="out" @checked($weighbridgeFilter === 'out')>
+                            <span>Material OUT</span>
+                        </label>
+                    </form>
 
                     @if(Route::has('weights.index'))
                         <a href="{{ route('weights.index') }}"
-                           class="btn btn-sm btn-outline-primary mt-2 mt-md-0">
+                            class="btn btn-sm btn-outline-primary">
                             View All
                             <i class="fas fa-arrow-right ms-1"></i>
                         </a>
                     @endif
+
+                </div>
+
+                    {{-- @if(Route::has('weights.index'))
+                        <a href="{{ route('weights.index') }}" class="btn btn-sm btn-outline-primary mt-2 mt-md-0">
+                            View All
+                            <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    @endif --}}
                 </div>
 
                 <div class="table-responsive">
@@ -607,9 +810,7 @@
                                     <td>{{ $index + 1 }}</td>
 
                                     <td>
-                                        {{ $transaction->created_at
-                                            ? \Carbon\Carbon::parse($transaction->created_at)->format('d M Y, h:i A')
-                                            : 'N/A' }}
+                                        {{ $transaction->created_at ? _dt($transaction->created_at) : 'N/A' }}
                                     </td>
 
                                     <td>
@@ -621,6 +822,7 @@
                                     <td>
                                         <span class="fw-semibold">
                                             {{ $transaction->truckno ?? 'N/A' }}
+                                            {{ $transaction->formlist ?? 'N/A' }}
                                         </span>
                                     </td>
 
@@ -665,7 +867,6 @@
         </div>
     </div>
 
-
     {{-- ==========================================
         6. FOOTER
     =========================================== --}}
@@ -684,105 +885,53 @@
 @endsection
 
 
-{{-- ==========================================
-    CHART JS
-=========================================== --}}
+{{-- CHART JS --}}
 @push('scripts')
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
-    const chartElement = document.getElementById('materialProductionChart');
+    const periodSelect = document.getElementById('dashboard-period');
+    const customDateFields = document.querySelectorAll('[data-custom-date]');
 
-    if (chartElement) {
+    const updateCustomDateFields = function () {
+        const isCustom = periodSelect && periodSelect.value === 'custom';
 
-        const labels = @json($chartLabels ?? []);
-        const materialSent = @json($chartMaterialSent ?? []);
-        const finishedProduction = @json($chartFinishedProduction ?? []);
+        customDateFields.forEach(function (field) {
+            field.classList.toggle('d-none', !isCustom);
 
-        new Chart(chartElement, {
-            type: 'bar',
-
-            data: {
-                labels: labels,
-
-                datasets: [
-                    {
-                        label: 'Material Sent',
-                        data: materialSent,
-                        backgroundColor: 'rgba(37, 99, 235, 0.75)',
-                        borderColor: '#2563eb',
-                        borderWidth: 1,
-                        borderRadius: 5,
-                        yAxisID: 'y'
-                    },
-                    {
-                        label: 'Finished Production',
-                        data: finishedProduction,
-                        type: 'line',
-                        borderColor: '#16a34a',
-                        backgroundColor: 'rgba(22, 163, 74, 0.12)',
-                        borderWidth: 3,
-                        pointRadius: 4,
-                        pointHoverRadius: 6,
-                        tension: 0.35,
-                        fill: false,
-                        yAxisID: 'y1'
-                    }
-                ]
-            },
-
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-
-                interaction: {
-                    mode: 'index',
-                    intersect: false
-                },
-
-                plugins: {
-                    legend: {
-                        position: 'top',
-                        align: 'end'
-                    },
-
-                    tooltip: {
-                        enabled: true
-                    }
-                },
-
-                scales: {
-                    x: {
-                        grid: {
-                            display: false
-                        }
-                    },
-
-                    y: {
-                        beginAtZero: true,
-                        position: 'left',
-                        title: {
-                            display: true,
-                            text: 'Material Sent'
-                        }
-                    },
-
-                    y1: {
-                        beginAtZero: true,
-                        position: 'right',
-                        grid: {
-                            drawOnChartArea: false
-                        },
-                        title: {
-                            display: true,
-                            text: 'Finished Production'
-                        }
-                    }
-                }
+            const input = field.querySelector('input');
+            if (input) {
+                input.required = isCustom;
             }
+        });
+    };
+
+    if (periodSelect) {
+        periodSelect.addEventListener('change', updateCustomDateFields);
+        updateCustomDateFields();
+    }
+
+    document.querySelectorAll('.dashboard-date-filter form, .dashboard-panel form').forEach(function (form) {
+        form.addEventListener('submit', function () {
+            form.querySelectorAll('button[type="submit"]').forEach(function (button) {
+                button.disabled = true;
+
+                const spinner = button.querySelector('.spinner-border');
+                if (spinner) {
+                    spinner.classList.remove('d-none');
+                }
+            });
+        });
+    });
+
+    const weighbridgeFilterForm = document.getElementById('weighbridge-filter-form');
+
+    if (weighbridgeFilterForm) {
+        weighbridgeFilterForm.querySelectorAll('input[name="weighbridge_filter"]').forEach(function (radio) {
+            radio.addEventListener('change', function () {
+                weighbridgeFilterForm.submit();
+            });
         });
     }
 

@@ -11,6 +11,7 @@ use App\Models\Customer;
 use App\Models\DispatchMaterial;
 use App\Models\UnloadWeight;
 use App\Models\PurchaseOrderItem;
+use App\Models\SaleOrder;
 use App\Models\SaleOrderItem;
 use App\Models\ScrapDispatch;
 use App\Models\WorkOrderLoss;
@@ -25,14 +26,46 @@ class DashboardController extends Controller
     /**
      * Display the main ERP dashboard.
      */
-    public function index()
+    public function index(Request $request)
     {
+        $filterRules = [
+            'period' => ['nullable', 'in:today,week,month,year,custom'],
+            'from_date' => ['nullable', 'required_if:period,custom', 'date'],
+            'to_date' => ['nullable', 'required_if:period,custom', 'date', 'after_or_equal:from_date'],
+            'weighbridge_filter' => ['nullable', 'in:all,in,out'],
+        ];
+
+        foreach (['order_report', 'buyers', 'suppliers', 'sale_products', 'underrate_products'] as $filterKey) {
+            $filterRules[$filterKey . '_from'] = ['nullable', 'date', 'required_with:' . $filterKey . '_to'];
+            $filterRules[$filterKey . '_to'] = ['nullable', 'date', 'after_or_equal:' . $filterKey . '_from', 'required_with:' . $filterKey . '_from'];
+        }
+
+        $request->validate($filterRules);
+
         $user = Auth::user();
         $user->load('role');
 
-        $today = Carbon::today();
-        $monthStart = Carbon::now()->startOfMonth();
-        $monthEnd = Carbon::now()->endOfMonth();
+        $period = $request->query('period') ?: 'year';
+        $weighbridgeFilter = $request->query('weighbridge_filter') ?: 'all';
+        $universalRange = $this->dashboardDateRange( $period, $request->query('from_date'), $request->query('to_date'));
+        $personalFilterKeys = ['order_report', 'buyers', 'suppliers', 'sale_products', 'underrate_products'];
+        $personalFilters = [];
+        $dateRanges = ['universal' => $universalRange];
+
+        foreach ($personalFilterKeys as $filterKey) {
+            $from = $request->query($filterKey . '_from');
+            $to = $request->query($filterKey . '_to');
+            $hasOverride = $from && $to && $request->query('reset_filter') !== $filterKey;
+            $personalFilters[$filterKey] = ['from' => $hasOverride ? $from : '', 'to' => $hasOverride ? $to : '', ];
+            $dateRanges[$filterKey] = $hasOverride ? [Carbon::parse($from)->startOfDay(), Carbon::parse($to)->endOfDay()] : $universalRange;
+        }
+
+        $universalFilter = [
+            'period' => $period,
+            'from_date' => $universalRange[0]->format('Y-m-d'),
+            'to_date' => $universalRange[1]->format('Y-m-d'),
+        ];
+        $dashboardRangeLabel = $universalRange[0]->format('d M Y') . ' - ' . $universalRange[1]->format('d M Y');
 
         /*
         |--------------------------------------------------------------------------
@@ -55,30 +88,34 @@ class DashboardController extends Controller
         */
 
         $stats['today_material_sent'] = DB::table('work_orders_and_process')
-            ->where('created_at', '<=', $monthEnd)
+            ->whereBetween('created_at', $universalRange)
             ->whereNull('work_orders_and_process.delete_at')
             ->sum(DB::raw('material_send_for_work * 1000'));
         
-       $stats['total_saleorder_qty'] = SaleOrderItem::where('created_at', '<=', $monthEnd)
+       $stats['total_saleorder_qty'] = SaleOrderItem::whereHas('saleOrder', function ($query) use ($universalRange) {
+            $query->whereBetween('sale_orders.created_at', $universalRange);
+        })
             ->sum(DB::raw('CASE WHEN qty_type = 1 THEN item_qty * 1000 ELSE item_qty END'));
 
-        $stats['total_material_purchase'] = PurchaseOrderItem::where('created_at', '<=', $monthEnd)
+        $stats['total_material_purchase'] = PurchaseOrderItem::whereHas('purchaseOrder', function ($query) use ($universalRange) {
+            $query->whereBetween('purchase_orders.created_at', $universalRange);
+        })
             // ->whereNull('purchase_order_items.delete_at')
-            ->sum(DB::raw("CASE WHEN qty_unit = 'TONS' THEN qty * 1000 ELSE qty END"));
+            ->sum(DB::raw("CASE WHEN UPPER(TRIM(COALESCE(qty_unit, ''))) IN ('TON', 'TONS') THEN qty * 1000 ELSE qty END"));
 
-        $stats['total_material_dispatch'] = DispatchMaterial::where('created_at', '<=', $monthEnd)
+        $stats['total_material_dispatch'] = DispatchMaterial::whereBetween('created_at', $universalRange)
             // ->whereNull('delete_at')
-            ->sum(DB::raw("CASE WHEN dispatch_qty_unit = 'TONS' THEN dispatch_qty * 1000 ELSE dispatch_qty END"));
+            ->sum(DB::raw("CASE WHEN UPPER(TRIM(COALESCE(dispatch_qty_unit, ''))) IN ('TON', 'TONS') THEN dispatch_qty * 1000 ELSE dispatch_qty END"));
 
-        $stats['total_scrap'] = WorkOrderLoss::where('created_at', '<=', $monthEnd)
+        $stats['total_scrap'] = WorkOrderLoss::whereBetween('created_at', $universalRange)
             // ->whereNull('work_order_loss.delete_at')
             ->sum('loss_weight');
 
-        $stats['total_received_qty'] = PurchaseOrderitemReceiving::where('created_at', '<=', $monthEnd)
+        $stats['total_received_qty'] = PurchaseOrderitemReceiving::whereBetween('created_at', $universalRange)
             // ->whereNull('delete_at')
             ->sum(DB::raw('received_qty * 1000'));
 
-        $stats['production_used_qty'] = PurchaseOrderitemReceiving::where('created_at', '<=', $monthEnd)
+        $stats['production_used_qty'] = PurchaseOrderitemReceiving::whereBetween('created_at', $universalRange)
             // ->whereNull('delete_at')
             ->sum(DB::raw('production_used_qty * 1000'));
 
@@ -89,7 +126,7 @@ class DashboardController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $stats['today_received_qty'] = UnloadWeight::whereDate('created_at', $today)
+        $stats['today_received_qty'] = UnloadWeight::whereBetween('created_at', $universalRange)
             ->sum('received_qty');
 
         /*
@@ -99,7 +136,7 @@ class DashboardController extends Controller
         */
 
         $stats['today_weighbridge_slips'] = DB::table('weights')
-            ->whereDate('created_at', $today)
+            ->whereBetween('created_at', $universalRange)
             ->whereNull('deleted_at')
             ->count();        
 
@@ -110,7 +147,7 @@ class DashboardController extends Controller
         */
 
         $stats['monthly_invoice_amount'] = DB::table('invoices')
-            ->whereBetween('created_at', [$monthStart, $monthEnd])
+            ->whereBetween('created_at', $universalRange)
             ->sum('total_amount');
 
         /*
@@ -120,7 +157,7 @@ class DashboardController extends Controller
         */
 
         $stats['monthly_invoice_count'] = DB::table('invoices')
-            ->whereBetween('created_at', [$monthStart, $monthEnd])
+            ->whereBetween('created_at', $universalRange)
             ->count();
 
         /*
@@ -129,46 +166,70 @@ class DashboardController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $startDate = Carbon::today()->subDays(6);
+        $startDate = $universalRange[0]->copy()->startOfDay();
+        $endDate = $universalRange[1]->copy()->endOfDay();
+        $useMonthlyChartBuckets = $startDate->diffInDays($endDate) > 30;
+        $chartBucketExpression = $useMonthlyChartBuckets
+            ? "DATE_FORMAT(created_at, '%Y-%m')"
+            : 'DATE(created_at)';
 
         // Material sent for work per day
         $materialSent = DB::table('work_orders_and_process')
-            ->selectRaw('DATE(created_at) as day, SUM(material_send_for_work) as total')
-            ->whereBetween('created_at', [
-                $startDate->copy()->startOfDay(),
-                Carbon::today()->endOfDay()
-            ])
+            ->selectRaw($chartBucketExpression . ' as period, SUM(material_send_for_work) as total')
+            ->whereBetween('created_at', $universalRange)
             ->whereNull('delete_at')
-            ->groupByRaw('DATE(created_at)')
-            ->pluck('total', 'day');
+            ->groupByRaw($chartBucketExpression)
+            ->pluck('total', 'period');
 
         // Finished production per day
         // finished_pcs_weight is stored in KG in the database.
-        $finishedProduction = DB::table('work_orders_and_process')
-            ->selectRaw('DATE(created_at) as day, SUM(finished_pcs_weight) as total')
-            ->whereBetween('created_at', [
-                $startDate->copy()->startOfDay(),
-                Carbon::today()->endOfDay()
-            ])
+        /* $finishedProduction = DB::table('work_orders_and_process')
+            ->selectRaw($chartBucketExpression . ' as period, SUM(finished_pcs_weight) as total')
+            ->whereBetween('created_at', $universalRange)
             ->whereNull('delete_at')
-            ->groupByRaw('DATE(created_at)')
-            ->pluck('total', 'day');
+            ->groupByRaw($chartBucketExpression)
+            ->pluck('total', 'period'); */
+
+        $finishedProduction = DB::table('work_orders_and_process')
+            ->selectRaw("
+                {$chartBucketExpression} as period,
+
+                SUM(
+                    (
+                        COALESCE(total_full_bundle_count, 0)
+                        *
+                        CASE
+                            WHEN LOWER(TRIM(fs_bundle_unit)) IN ('kg', 'kgs', 'kilogram', 'kilograms')
+                            THEN COALESCE(fs_bundle_weight, 0) / 1000
+                            ELSE COALESCE(fs_bundle_weight, 0)
+                        END
+                    )
+                    +
+                    (COALESCE(lose_bundle_weight, 0) / 1000)
+                ) as total
+            ")
+            ->whereBetween('created_at', $universalRange)
+            ->whereNull('delete_at')
+            ->groupByRaw($chartBucketExpression)
+            ->pluck('total', 'period');
 
         $chartLabels = [];
         $chartMaterialSent = [];
         $chartFinishedProduction = [];
 
-        for ($i = 0; $i < 7; $i++) {
+        $chartCursor = $useMonthlyChartBuckets ? $startDate->copy()->startOfMonth()  : $startDate->copy();
+        while ($useMonthlyChartBuckets ? $chartCursor->format('Y-m') <= $endDate->format('Y-m') : $chartCursor->format('Y-m-d') <= $endDate->format('Y-m-d')) {
+            $periodKey = $useMonthlyChartBuckets ? $chartCursor->format('Y-m') : $chartCursor->format('Y-m-d');
 
-            $date = $startDate->copy()->addDays($i);
-            $dateKey = $date->format('Y-m-d');
+            $chartLabels[] = $useMonthlyChartBuckets ? $chartCursor->format('M Y') : $chartCursor->format('D d M');
+            $chartMaterialSent[] = (float) ($materialSent[$periodKey] ?? 0);
+            $chartFinishedProduction[] = (float) ($finishedProduction[$periodKey] ?? 0);
 
-            $chartLabels[] = $date->format('D');
-
-            $chartMaterialSent[] = ($materialSent[$dateKey] ?? 0);
-
-            // Convert KG into MT
-            $chartFinishedProduction[] = ($finishedProduction[$dateKey] ?? 0) / 1000;
+            if ($useMonthlyChartBuckets) {
+                $chartCursor->addMonth();
+            } else {
+                $chartCursor->addDay();
+            }
         }
 
         /*
@@ -179,8 +240,7 @@ class DashboardController extends Controller
 
         $unloadedVehicles = UnloadWeight::select('vehicle_id')->groupBy('vehicle_id');
 
-        $recentTransactions = DB::table('weights')
-            ->leftJoin('gate_and_gaadi','weights.vehicle_id','=','gate_and_gaadi.id')
+        $recentTransactions = Weight::leftJoin('gate_and_gaadi','weights.vehicle_id','=','gate_and_gaadi.id')
             ->leftJoin('customers','weights.cust_id','=','customers.id')
             ->leftJoinSub($unloadedVehicles, 'unloaded',
                 function ($join) {
@@ -188,6 +248,13 @@ class DashboardController extends Controller
                 }
             )
             ->whereNull('weights.deleted_at')
+            ->whereBetween('weights.created_at', $universalRange)
+            ->when($weighbridgeFilter === 'in', function ($query) {
+                $query->where('weights.formlist', 'Material In');
+            })
+            ->when($weighbridgeFilter === 'out', function ($query) {
+                $query->where('weights.formlist', 'Material Out');
+            })
             ->select(
                 'weights.id',
                 'weights.truckno',
@@ -218,6 +285,110 @@ class DashboardController extends Controller
             ->limit(10)
             ->get();
 
+        $orderReportRange = $dateRanges['order_report'];
+        $saleQuantityTons = SaleOrderItem::query()
+            ->whereHas('saleOrder', function ($query) use ($orderReportRange) {
+                $query->whereBetween('sale_orders.created_at', $orderReportRange);
+            })
+            ->sum(DB::raw('CASE WHEN qty_type = 2 THEN item_qty / 1000 ELSE item_qty END'));
+        $purchaseQuantityTons = PurchaseOrderItem::query()
+            ->whereHas('purchaseOrder', function ($query) use ($orderReportRange) {
+                $query->whereBetween('purchase_orders.created_at', $orderReportRange);
+            })
+            ->sum(DB::raw("CASE WHEN UPPER(TRIM(COALESCE(qty_unit, ''))) IN ('KG', 'KGS') THEN qty / 1000 ELSE qty END"));
+        $dispatchQuantityTons = DispatchMaterial::query()
+            ->whereBetween('created_at', $orderReportRange)
+            ->sum(DB::raw("CASE WHEN UPPER(TRIM(COALESCE(dispatch_qty_unit, ''))) IN ('KG', 'KGS') THEN dispatch_qty / 1000 ELSE dispatch_qty END"));
+        $orderReport = [
+            'sale_quantity' => (float) $saleQuantityTons,
+            'purchase_quantity' => (float) $purchaseQuantityTons,
+            'dispatch_quantity' => (float) $dispatchQuantityTons,
+        ];
+
+        $buyersRange = $dateRanges['buyers'];
+        $topBuyers = SaleOrder::query()
+            ->join('sale_order_items', 'sale_order_items.sale_order_id', '=', 'sale_orders.id')
+            ->join('customers', 'customers.id', '=', 'sale_orders.customer_id')
+            ->whereBetween('sale_orders.created_at', $buyersRange)
+            ->whereNull('sale_order_items.deleted_at')
+            ->whereNull('customers.deleted_at')
+            ->select('customers.company_name')
+            ->selectRaw('SUM(CASE WHEN sale_order_items.qty_type = 2 THEN sale_order_items.item_qty / 1000 ELSE sale_order_items.item_qty END) as quantity_tons')
+            ->groupBy('customers.id', 'customers.company_name')
+            ->orderByDesc('quantity_tons')
+            ->limit(10)
+            ->get();
+
+        $suppliersRange = $dateRanges['suppliers'];
+        $topSuppliers = PurchaseOrderItem::query()
+            ->join('purchase_orders', 'purchase_orders.id', '=', 'purchase_order_items.purchase_order_id')
+            ->join('customers', 'customers.id', '=', 'purchase_orders.cust_id')
+            ->whereBetween('purchase_orders.created_at', $suppliersRange)
+            ->where('customers.supplier', Customer::YES)
+            ->whereNull('customers.deleted_at')
+            ->select('customers.company_name')
+            ->selectRaw("SUM(CASE WHEN UPPER(TRIM(COALESCE(purchase_order_items.qty_unit, ''))) IN ('KG', 'KGS') THEN purchase_order_items.qty / 1000 ELSE purchase_order_items.qty END) as quantity_tons")
+            ->groupBy('customers.id', 'customers.company_name')
+            ->orderByDesc('quantity_tons')
+            ->limit(10)
+            ->get();
+
+        $saleProductsRange = $dateRanges['sale_products'];
+        $topSaleProducts = SaleOrderItem::query()
+            ->join('sale_orders', 'sale_orders.id', '=', 'sale_order_items.sale_order_id')
+            ->join('products', 'products.id', '=', 'sale_order_items.product_id')
+            ->whereBetween('sale_orders.created_at', $saleProductsRange)
+            ->whereNull('sale_orders.deleted_at')
+            ->whereNull('products.deleted_at')
+            ->select('products.product_name')
+            ->selectRaw('SUM(CASE WHEN sale_order_items.qty_type = 2 THEN sale_order_items.item_qty / 1000 ELSE sale_order_items.item_qty END) as quantity_tons')
+            ->groupBy('products.id', 'products.product_name')
+            ->orderByDesc('quantity_tons')
+            ->limit(10)
+            ->get();
+
+        $underrateRange = $dateRanges['underrate_products'];
+        $purchaseRates = DB::table('purchase_order_items as poi')
+            ->select('poi.ref_saleorder_id', 'poi.grade_id')
+            ->selectRaw("
+                SUM(
+                    CASE WHEN poi.rate IS NOT NULL THEN poi.rate *
+                        CASE WHEN UPPER(TRIM(COALESCE(poi.qty_unit, ''))) IN ('KG', 'KGS')
+                            THEN poi.qty / 1000 ELSE poi.qty END
+                    ELSE 0 END
+                ) / NULLIF(SUM(
+                    CASE WHEN poi.rate IS NOT NULL THEN
+                        CASE WHEN UPPER(TRIM(COALESCE(poi.qty_unit, ''))) IN ('KG', 'KGS')
+                            THEN poi.qty / 1000 ELSE poi.qty END
+                    ELSE 0 END
+                ), 0) as purchase_rate
+            ")
+            ->whereNotNull('poi.ref_saleorder_id')
+            ->whereNotNull('poi.grade_id')
+            ->groupBy('poi.ref_saleorder_id', 'poi.grade_id');
+        $saleTonsExpression = 'CASE WHEN sale_order_items.qty_type = 2 THEN sale_order_items.item_qty / 1000 ELSE sale_order_items.item_qty END';
+        $topUnderrateProducts = SaleOrderItem::query()
+            ->join('sale_orders', 'sale_orders.id', '=', 'sale_order_items.sale_order_id')
+            ->join('products', 'products.id', '=', 'sale_order_items.product_id')
+            ->joinSub($purchaseRates, 'purchase_rates', function ($join) {
+                $join->on('purchase_rates.ref_saleorder_id', '=', 'sale_order_items.sale_order_id')
+                    ->on('purchase_rates.grade_id', '=', 'sale_order_items.grade_id');
+            })
+            ->whereBetween('sale_orders.created_at', $underrateRange)
+            ->whereNull('sale_orders.deleted_at')
+            ->whereNull('products.deleted_at')
+            ->whereNotNull('purchase_rates.purchase_rate')
+            ->whereNotNull('sale_order_items.sale_item_prices')
+            ->select('products.product_name')
+            ->selectRaw("SUM((COALESCE(sale_order_items.sale_item_prices, 0) + COALESCE(sale_order_items.size_extra, 0)) * ({$saleTonsExpression})) / NULLIF(SUM({$saleTonsExpression}), 0) as sale_rate")
+            ->selectRaw("SUM(purchase_rates.purchase_rate * ({$saleTonsExpression})) / NULLIF(SUM({$saleTonsExpression}), 0) as purchase_rate")
+            ->selectRaw("SUM(((COALESCE(sale_order_items.sale_item_prices, 0) + COALESCE(sale_order_items.size_extra, 0)) - purchase_rates.purchase_rate) * ({$saleTonsExpression})) / NULLIF(SUM({$saleTonsExpression}), 0) as rate_difference")
+            ->groupBy('products.id', 'products.product_name')
+            ->havingRaw('rate_difference < 0')
+            ->orderBy('rate_difference')
+            ->limit(10)
+            ->get();
+
         /*
         |--------------------------------------------------------------------------
         | 9. MONTHLY DISPATCH / INVOICE TREND
@@ -239,8 +410,42 @@ class DashboardController extends Controller
             'chartLabels',
             'chartMaterialSent',
             'chartFinishedProduction',
-            'recentTransactions'
+            'useMonthlyChartBuckets',
+            'recentTransactions',
+            'dashboardRangeLabel',
+            'period',
+            'weighbridgeFilter',
+            'universalFilter',
+            'personalFilters',
+            'personalFilterKeys',
+            'orderReport',
+            'topBuyers',
+            'topSuppliers',
+            'topSaleProducts',
+            'topUnderrateProducts'
         ));
+    }
+
+    private function dashboardDateRange(?string $period, ?string $from = null, ?string $to = null): array
+    {
+        if ($period === 'custom') {
+            return [Carbon::parse($from)->startOfDay(), Carbon::parse($to)->endOfDay()];
+        }
+
+        $today = Carbon::today();
+
+        switch ($period) {
+            case 'today':
+                return [$today->copy()->startOfDay(), $today->copy()->endOfDay()];
+            case 'week':
+                return [$today->copy()->startOfWeek(), $today->copy()->endOfWeek()];
+            case 'year':
+                return [$today->copy()->startOfYear(), $today->copy()->endOfYear()];
+            case 'month':
+                return [$today->copy()->startOfMonth(), $today->copy()->endOfMonth()];
+            default:
+                return [$today->copy()->startOfYear(), $today->copy()->endOfYear()];
+        }
     }
 
 

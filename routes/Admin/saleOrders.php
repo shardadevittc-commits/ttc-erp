@@ -30,3 +30,6 @@ Route::post('/compliance-report/{id}/packaging-compliance', [SaleOrderController
     ->name('saleOrders.report.packaging-compliance.save');
 
 Route::get('/compliance-report/{id}', [SaleOrderController::class, 'viewReport'])->name('saleOrders.report.view');
+
+Route::match(['get','post'],'/size-wise-listing', [SaleOrderController::class, 'sizeWiseindex'])
+    ->name('sizeWiseindex');
