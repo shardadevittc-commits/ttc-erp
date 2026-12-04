@@ -600,4 +600,792 @@ class SaleOrderController extends Controller
             ));
     }
 
+    public function pendingOrders(Request $request)
+    {
+        // Customer dropdown
+        $customers = DB::table('customers')
+            ->select('id', 'company_name as customer_name')
+            ->orderBy('customer_name')
+            ->get();
+
+        // Dispatch quantity order-wise
+        $dispatchSubQuery = DB::table('dispatch_material')
+            ->select(
+                'sale_order_id',
+                DB::raw('SUM(dispatch_qty) as dispatch_qty'),
+                DB::raw('GROUP_CONCAT(DISTINCT dispatch_qty_unit) as dispatch_units')
+            )
+            ->groupBy('sale_order_id');
+
+        // Main sale order query
+        $query = DB::table('sale_orders as so')
+            ->leftJoin('customers as c', 'c.id', '=', 'so.customer_id')
+
+            ->leftJoin('sale_order_items as soi', 'soi.sale_order_id', '=', 'so.id')
+
+            ->leftJoin('products as p', 'p.id', '=', 'soi.product_id')
+
+            ->leftJoin('grade as g', 'g.id', '=', 'soi.grade_id')
+
+            ->leftJoin('sizes as s', 's.id', '=', 'soi.size_id')
+
+            ->leftJoinSub($dispatchSubQuery, 'dm', function ($join) {
+                $join->on('dm.sale_order_id', '=', 'so.id');
+            })
+
+            ->select(
+                'so.id as sale_order_id',
+                'so.customer_id',
+                'so.payment_term',
+                'so.customer_po_no',
+                'so.order_qty',
+                'so.basic_rate',
+                'so.created_at',
+
+                'c.company_name as customer_name',
+
+                'soi.id as item_id',
+                'soi.product_id',
+                'soi.grade_id',
+                'soi.size_id',
+                'soi.item_qty',
+                'soi.qty_type',
+
+                'p.product_name',
+                'g.grade_name',
+                's.size_name',
+
+                'dm.dispatch_qty',
+                'dm.dispatch_units'
+            );
+
+        // Customer filter
+        if ($request->filled('customer_id')) {
+            $query->where('so.customer_id', $request->customer_id);
+        }
+
+        // Latest orders first
+        $rows = $query
+            ->orderBy('so.created_at', 'desc')
+            ->get();
+
+        // Group multiple sale order items into one sale order
+        $saleOrders = $rows
+            ->groupBy('sale_order_id')
+            ->map(function ($items) {
+
+                $order = clone $items->first();
+
+                $order->dispatch_qty = (float) ($order->dispatch_qty ?? 0);
+
+                $order->pending_qty = max(
+                    0,
+                    (float) ($order->order_qty ?? 0) - $order->dispatch_qty
+                );
+
+                $order->items = $items
+                    ->filter(function ($item) {
+                        return !is_null($item->item_id);
+                    })
+                    ->map(function ($item) {
+                        return [
+                            'product_name' => $item->product_name,
+                            'grade_name'   => $item->grade_name,
+                            'size_name'    => $item->size_name,
+                            'item_qty'     => $item->item_qty,
+                            'qty_type'     => $item->qty_type,
+                        ];
+                    })
+                    ->values();
+
+                return $order;
+            })
+            ->values();
+
+        // Summary totals
+        $totalDealQty = $saleOrders->sum(function ($order) {
+            return $order->items->sum('item_qty');
+        });
+
+        $totalOrderQty = $saleOrders->sum('order_qty');
+
+        $totalDispatchQty = $saleOrders->sum('dispatch_qty');
+
+        $totalPendingQty = $saleOrders->sum('pending_qty');
+
+        return view(
+            'admin.saleOrders.pendingOrders',
+            compact(
+                'saleOrders',
+                'customers',
+                'totalDealQty',
+                'totalOrderQty',
+                'totalDispatchQty',
+                'totalPendingQty'
+            )
+        );
+    }
+
+   // Add Voucher Page
+    public function vouchers_add(Request $request)
+    {
+        $parties = DB::table('customers')->where('status', 1)->orderBy('company_name', 'DESC')->get();
+        //echo"<pre>";print_r($parties);die;
+        return view('admin.saleOrders.vouchers_add', compact('parties'));
+    }
+
+    // Save Voucher
+    public function vouchers_store(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'party_id'     => 'required',
+            'voucher_type' => 'required|in:CR,DR',
+            'amount'       => 'required|numeric|gt:0',
+            'voucher_date' => 'required|date',
+            'payment_mode' => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->back()
+                ->withErrors($validator)
+                ->withInput();
+        }
+
+        try {
+
+            DB::beginTransaction();
+
+            // First Insert Data
+            $voucherId = DB::table('vouchers')->insertGetId([
+                'voucher_no'   => '',
+                'party_id'     => $request->party_id,
+                'po_id'        => $request->po_id ?: null,
+                'so_id'        => $request->so_id ?: null,
+                'voucher_type' => $request->voucher_type,
+                'amount'       => $request->amount,
+                'voucher_date' => $request->voucher_date,
+                'narration'    => $request->narration,
+                'cheque_no'    => $request->cheque_no,
+                'payment_mode' => $request->payment_mode,
+                'created_by'   => auth()->id(),
+                'created_on'   => now(),
+                'created_at'   => now(),
+                'updated_at'   => now(),
+            ]);
+
+            // Generate Voucher Number
+            $voucherNo = 'VCH-' . str_pad($voucherId, 5, '0', STR_PAD_LEFT);
+
+            // Update Voucher Number
+            DB::table('vouchers')
+                ->where('id', $voucherId)
+                ->update([
+                    'voucher_no' => $voucherNo
+                ]);
+
+            DB::commit();
+
+            return redirect()->route('vouchers_list')->with('success', 'Voucher Added Successfully!');
+
+        } catch (\Exception $e) {
+
+            DB::rollBack();
+
+            return redirect()->back()->withInput()->with('error', 'Error: ' . $e->getMessage());
+        }
+    }
+
+    public function getPartyPos(Request $request)
+    {
+        $partyId = $request->input('party_id');
+
+        if (!$partyId) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Party ID is required.',
+                'data' => []
+            ], 400);
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | PURCHASE ORDERS
+        |--------------------------------------------------------------------------
+        */
+
+        $pos = DB::table('purchase_orders as po')
+            ->where('po.cust_id', $partyId)
+            ->orderBy('po.id', 'desc')
+            ->get(['po.id']);
+
+        $purchaseData = [];
+
+        foreach ($pos as $po) {
+
+            $items = DB::table('purchase_order_items')
+                ->where('purchase_order_id', $po->id)
+                ->get([
+                    'purchase_order_id',
+                    'rate',
+                    'qty'
+                ]);
+
+            $totalAmount = 0;
+            $qty = 0;
+
+            foreach ($items as $item) {
+
+                $rate = (float) $item->rate;
+                $itemQty = (float) $item->qty;
+
+                $totalAmount += ($rate * $itemQty);
+                $qty += $itemQty;
+            }
+
+            $purchaseData[] = [
+                'order_type' => 'PO',
+                'po_id'      => $po->id,
+                'so_id'      => '',
+                'amount'     => round($totalAmount, 2),
+                'qty'        => $qty,
+                'items'      => $items
+            ];
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | SALE ORDERS
+        |--------------------------------------------------------------------------
+        */
+
+
+        $sos = DB::table('sale_orders as so')
+            ->where('so.customer_id', $partyId)
+            ->orderBy('so.id', 'desc')
+            ->get(['so.id']);
+
+        $saleData = [];
+
+        foreach ($sos as $so) {
+
+            $items = DB::table('sale_order_items')
+                ->where('sale_order_id', $so->id)
+                ->get([
+                    'sale_order_id',
+                    'sale_item_prices',
+                    'item_qty'
+                ]);
+
+            // Total Quantity
+            $totalQty = $items->sum('item_qty');
+
+            // Total Amount = Price * Quantity
+            $totalAmount = $items->sum(function ($item) {
+                return (float) $item->sale_item_prices * (float) $item->item_qty;
+            });
+
+            $saleData[] = [
+                'order_type' => 'SO',
+                'po_id'      => '',
+                'so_id'      => $so->id,
+                'amount'     => $totalAmount,
+                'qty'        => $totalQty,
+                'items'      => $items
+            ];
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | COMBINE PO + SO
+        |--------------------------------------------------------------------------
+        */
+
+        $allOrders = array_merge($purchaseData, $saleData);
+
+        $finalData = [];
+
+        foreach ($allOrders as $order) {
+
+            $orderNo = $order['order_type'] == 'PO'
+                ? 'PO-' . $order['po_id']
+                : 'SO-' . $order['so_id'];
+
+            $finalData[] = [
+                'label' => $orderNo .
+                    ' | Amount: ₹ ' .
+                    number_format($order['amount'], 2),
+
+                'order_type' => $order['order_type'],
+                'po_id' => $order['po_id'],
+                'so_id' => $order['so_id'],
+                'amount' => $order['amount'],
+
+                'suggested_type' => $order['order_type'] == 'SO'
+                    ? 'CR'
+                    : 'DR',
+
+                'is_paid' => false,
+                'total_bill' => $order['amount'],
+                'already_paid' => 0,
+                'pending_amount' => $order['amount'],
+
+                'items' => $order['items']
+            ];
+        }
+        //echo"<pre>";print_r($finalData);die;
+        return response()->json([
+            'status' => true,
+            'data' => $finalData
+        ]);
+    }
+
+
+    // Voucher Listing
+
+    public function vouchers_list(Request $request)
+    {
+        // Filters
+        $filterParty = $request->input('f_party');
+        $filterType  = $request->input('f_type');
+        $filterFrom  = $request->input('f_from');
+        $filterTo    = $request->input('f_to');
+
+        // Base Listing Query
+        $query = DB::table('vouchers as v')
+            ->leftJoin('customers as p', 'p.id', '=', 'v.party_id')
+            ->select(
+                'v.*',
+                'p.company_name'
+            );
+
+        // Apply Filters
+        if (!empty($filterParty)) {
+            $query->where('v.party_id', $filterParty);
+        }
+
+        if (!empty($filterType)) {
+            $query->where('v.voucher_type', $filterType);
+        }
+
+        if (!empty($filterFrom)) {
+            $query->whereDate('v.voucher_date', '>=', $filterFrom);
+        }
+
+        if (!empty($filterTo)) {
+            $query->whereDate('v.voucher_date', '<=', $filterTo);
+        }
+
+        // Voucher List
+        $vouchers = (clone $query)
+            ->orderByDesc('v.id')
+            ->paginate(20)
+            ->withQueryString();
+
+
+        // Separate Totals Query
+        $totalsQuery = DB::table('vouchers as v');
+
+        // Apply Same Filters
+        if (!empty($filterParty)) {
+            $totalsQuery->where('v.party_id', $filterParty);
+        }
+
+        if (!empty($filterType)) {
+            $totalsQuery->where('v.voucher_type', $filterType);
+        }
+
+        if (!empty($filterFrom)) {
+            $totalsQuery->whereDate('v.voucher_date', '>=', $filterFrom);
+        }
+
+        if (!empty($filterTo)) {
+            $totalsQuery->whereDate('v.voucher_date', '<=', $filterTo);
+        }
+
+        // Calculate Credit and Debit
+        $totals = $totalsQuery->selectRaw("
+            COALESCE(SUM(CASE
+                WHEN v.voucher_type = 'CR' THEN v.amount
+                ELSE 0
+            END), 0) as total_credit,
+
+            COALESCE(SUM(CASE
+                WHEN v.voucher_type = 'DR' THEN v.amount
+                ELSE 0
+            END), 0) as total_debit
+        ")->first();
+
+        $totalCredit = $totals->total_credit;
+        $totalDebit  = $totals->total_debit;
+
+        // Net Balance
+        $netBalance = $totalCredit - $totalDebit;
+
+
+        // Parties for Filter
+        $parties = DB::table('customers')
+            ->select('id', 'company_name')
+            ->orderBy('company_name', 'ASC')
+            ->get();
+
+
+        return view('admin.saleOrders.vouchers_list', compact(
+            'vouchers',
+            'parties',
+            'filterParty',
+            'filterType',
+            'filterFrom',
+            'filterTo',
+            'totalCredit',
+            'totalDebit',
+            'netBalance'
+        ));
+    }
+
+    // Delete Voucher
+    public function vouchers_delete($id)
+    {
+        try {
+
+            $voucher = DB::table('vouchers')
+                ->where('id', $id)
+                ->first();
+
+            if (!$voucher) {
+                return redirect()->route('vouchers_list')
+                    ->with('error', 'Voucher not found!');
+            }
+
+            DB::table('vouchers')
+                ->where('id', $id)
+                ->delete();
+
+            return redirect()->route('vouchers_list')
+                ->with('success', 'Voucher Deleted Successfully!');
+
+        } catch (\Exception $e) {
+
+            return redirect()->route('vouchers_list')->with('error', 'Error: ' . $e->getMessage());
+        }
+    }
+
+
+    public function vouchers_ledger(Request $request)
+    {
+        // -----------------------------------------
+        // 1. Filters and default financial year
+        // -----------------------------------------
+
+        $today = Carbon::today();
+
+        $financialYearStart = $today->month >= 4
+            ? Carbon::create($today->year, 4, 1)
+            : Carbon::create($today->year - 1, 4, 1);
+
+        $filterParty = $request->f_party;
+        $filterOrderType = $request->f_order_type;
+
+        $filterFrom = $request->f_from
+            ?: $financialYearStart->format('Y-m-d');
+
+        $filterTo = $request->f_to
+            ?: $today->format('Y-m-d');
+
+        // Validate date range
+        $request->validate([
+            'f_party'      => 'nullable|integer',
+            'f_order_type' => 'nullable|in:PO,SO',
+            'f_from'       => 'nullable|date',
+            'f_to'         => 'nullable|date|after_or_equal:f_from',
+        ]);
+
+        $fromDate = Carbon::parse($filterFrom)->startOfDay();
+        $toDate = Carbon::parse($filterTo)->endOfDay();
+
+        // -----------------------------------------
+        // 2. Parties
+        // -----------------------------------------
+
+        $parties = DB::table('customers')
+            ->select('id', 'company_name')
+            ->orderBy('company_name')
+            ->get();
+
+        $selectedPartyName = '';
+
+        if ($filterParty) {
+            $selectedPartyName = DB::table('customers')
+                ->where('id', $filterParty)
+                ->value('company_name') ?? '';
+        }
+
+        // -----------------------------------------
+        // 3. Prepare entries array
+        // -----------------------------------------
+
+        $entries = [];
+
+        /*
+         * IMPORTANT BUSINESS LOGIC:
+         *
+         * PO = DEBIT
+         * SO = CREDIT
+         * Voucher CR = CREDIT
+         * Voucher DR = DEBIT
+         */
+
+        // -----------------------------------------
+        // 4. Purchase Orders (PO) = DEBIT
+        // -----------------------------------------
+
+        if (!$filterOrderType || $filterOrderType == 'PO') {
+
+            $poQuery = DB::table('purchase_orders as po')
+                ->leftJoin(
+                    'customers as p',
+                    'p.id',
+                    '=',
+                    'po.cust_id'
+                )
+                ->leftJoin(
+                    'purchase_order_items as poi',
+                    'poi.purchase_order_id',
+                    '=',
+                    'po.id'
+                )
+                ->select(
+                    'po.id',
+                    'po.cust_id',
+                    'po.created_at',
+                    'p.company_name',
+                    DB::raw('COALESCE(SUM(poi.rate * poi.qty), 0) as total_amount')
+                )
+                ->groupBy(
+                    'po.id',
+                    'po.cust_id',
+                    'po.created_at',
+                    'p.company_name'
+                );
+
+            if ($filterParty) {
+                $poQuery->where('po.cust_id', $filterParty);
+            }
+
+            $purchaseOrders = $poQuery->get();
+
+            foreach ($purchaseOrders as $po) {
+
+                $amount = (float) $po->total_amount;
+
+                $entries[] = [
+                    'date'         => $po->created_at,
+                    'doc_no'       => 'PO-' . $po->id,
+                    'company_name' => $po->company_name ?? '',
+                    'entry_type'   => 'PO',
+                    'po_id'        => $po->id,
+                    'so_id'        => null,
+                    'particulars'  => 'Purchase Order',
+                    'mode'         => '-',
+
+                    // PO = DEBIT
+                    'cr_amount'    => 0,
+                    'dr_amount'    => $amount,
+
+                    'sort_id'      => $po->id,
+                ];
+            }
+        }
+
+        // -----------------------------------------
+        // 5. Sales Orders (SO) = CREDIT
+        // -----------------------------------------
+
+        if (!$filterOrderType || $filterOrderType == 'SO') {
+
+            $soQuery = DB::table('sale_orders as so')
+                ->leftJoin(
+                    'customers as p',
+                    'p.id',
+                    '=',
+                    'so.customer_id'
+                )
+                ->leftJoin(
+                    'sale_order_items as soi',
+                    'soi.sale_order_id',
+                    '=',
+                    'so.id'
+                )
+                ->select(
+                    'so.id',
+                    'so.customer_id',
+                    'so.created_at',
+                    'p.company_name',
+                    DB::raw('COALESCE(SUM(soi.sale_item_prices * soi.item_qty), 0) as total_amount')
+                )
+                ->groupBy(
+                    'so.id',
+                    'so.customer_id',
+                    'so.created_at',
+                    'p.company_name'
+                );
+
+            if ($filterParty) {
+                $soQuery->where('so.customer_id', $filterParty);
+            }
+
+            $saleOrders = $soQuery->get();
+
+            foreach ($saleOrders as $so) {
+
+                $amount = (float) $so->total_amount;
+
+                $entries[] = [
+                    'date'         => $so->created_at,
+                    'doc_no'       => 'SO-' . $so->id,
+                    'company_name' => $so->company_name ?? '',
+                    'entry_type'   => 'SO',
+                    'po_id'        => null,
+                    'so_id'        => $so->id,
+                    'particulars'  => 'Sales Order',
+                    'mode'         => '-',
+
+                    // SO = CREDIT
+                    'cr_amount'    => $amount,
+                    'dr_amount'    => 0,
+
+                    'sort_id'      => $so->id,
+                ];
+            }
+        }
+
+        // -----------------------------------------
+        // 6. Vouchers
+        // -----------------------------------------
+
+        $voucherQuery = DB::table('vouchers as v')
+            ->leftJoin(
+                'customers as p',
+                'p.id',
+                '=',
+                'v.id'
+            )
+            ->select(
+                'v.id',
+                'v.party_id',
+                'v.po_id',
+                'v.so_id',
+                'v.voucher_no',
+                'v.voucher_type',
+                'v.amount',
+                'v.voucher_date',
+                'v.narration',
+                'v.payment_mode',
+                'p.company_name'
+            );
+
+        if ($filterParty) {
+            $voucherQuery->where('v.party_id', $filterParty);
+        }
+
+        $vouchers = $voucherQuery->get();
+
+        foreach ($vouchers as $voucher) {
+
+            $amount = (float) $voucher->amount;
+
+            $isCredit = strtoupper($voucher->voucher_type) == 'CR';
+
+            $entries[] = [
+                'date'         => $voucher->voucher_date,
+                'doc_no'       => $voucher->voucher_no,
+                'company_name' => $voucher->company_name ?? '',
+                'entry_type'   => 'VOUCHER',
+                'po_id'        => $voucher->po_id,
+                'so_id'        => $voucher->so_id,
+                'particulars'  => $voucher->narration ?: 'Voucher Entry',
+                'mode'         => $voucher->payment_mode ?: '-',
+
+                // Voucher CR = CREDIT, DR = DEBIT
+                'cr_amount'    => $isCredit ? $amount : 0,
+                'dr_amount'    => $isCredit ? 0 : $amount,
+
+                'sort_id'      => $voucher->id,
+            ];
+        }
+
+        // -----------------------------------------
+        // 7. Sort all entries by date
+        // -----------------------------------------
+
+        usort($entries, function ($a, $b) {
+
+            $dateCompare = strtotime($a['date']) <=> strtotime($b['date']);
+
+            if ($dateCompare !== 0) {
+                return $dateCompare;
+            }
+
+            return $a['sort_id'] <=> $b['sort_id'];
+        });
+
+        // -----------------------------------------
+        // 8. Calculate opening and period balances
+        // -----------------------------------------
+
+        $openingBalance = 0;
+        $totalCredit = 0;
+        $totalDebit = 0;
+        $inRangeEntries = [];
+
+        foreach ($entries as $entry) {
+
+            $entryDate = Carbon::parse($entry['date']);
+
+            $netAmount = $entry['cr_amount'] - $entry['dr_amount'];
+
+            // Before selected From Date = Opening Balance
+            if ($entryDate->lt($fromDate)) {
+
+                $openingBalance += $netAmount;
+
+                continue;
+            }
+
+            // After selected To Date = Ignore
+            if ($entryDate->gt($toDate)) {
+                continue;
+            }
+
+            // Entries within selected date range
+            $inRangeEntries[] = $entry;
+
+            $totalCredit += $entry['cr_amount'];
+            $totalDebit += $entry['dr_amount'];
+        }
+
+        // -----------------------------------------
+        // 9. Closing Balance
+        // -----------------------------------------
+
+        $closingBalance = $openingBalance + $totalCredit - $totalDebit;
+
+        // -----------------------------------------
+        // 10. Return Blade
+        // -----------------------------------------
+
+        return view('admin.saleOrders.vouchers_ledger', compact(
+            'parties',
+            'filterParty',
+            'filterOrderType',
+            'filterFrom',
+            'filterTo',
+            'selectedPartyName',
+            'openingBalance',
+            'totalCredit',
+            'totalDebit',
+            'closingBalance',
+            'inRangeEntries'
+        ));
+    }
+
 }
