@@ -707,7 +707,7 @@ class PurchaseController extends Controller
             ->leftJoin('products as p', 'soi.product_id', '=', 'p.id')
             ->leftJoin('sizes as sz', 'soi.size_id', '=', 'sz.id')
             ->leftJoin('invoices as i', 'i.gate_id', '=', 'dm.gate_id')
-            ->leftJoin('grades as gr', 'soi.grade_id', '=', 'gr.id')
+            ->leftJoin('grade as gr', 'soi.grade_id', '=', 'gr.id')
             ->select(
                 // Dispatch Material
                 'dm.id',

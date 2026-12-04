@@ -849,7 +849,7 @@
             }
         }
 
-        /* PRINT */
+        /* PRINT SETTINGS */
 
         @page {
             size: A4 landscape;
@@ -857,23 +857,280 @@
         }
 
         @media print {
-            body {
-                padding: 0;
-                margin: 0;
-                background: #fff;
+
+            * {
+                box-sizing: border-box !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
             }
 
+            html,
+            body {
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                font-family: Arial, Helvetica, sans-serif !important;
+                color: #0b1f4d !important;
+                font-size: 13px !important;
+            }
+
             .compliance-report {
-                max-width: none;
-                border: 2px solid #0b3b91;
-                border-radius: 0;
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                border: 2px solid #0b3b91 !important;
+                border-radius: 0 !important;
+                overflow: visible !important;
+            }
+
+            /* HEADER */
+
+            .cr-header {
+                display: grid !important;
+                grid-template-columns: 1fr 2fr 1fr !important;
+                align-items: center !important;
+                gap: 15px !important;
+                padding: 18px !important;
+                border-bottom: 2px solid #d7deef !important;
+            }
+
+            .cr-brand img {
+                max-width: 180px !important;
+                max-height: 75px !important;
+                object-fit: contain !important;
+            }
+
+            .cr-heading {
+                text-align: center !important;
+            }
+
+            .cr-heading h1 {
+                font-size: 25px !important;
+                font-weight: 800 !important;
+                color: #0b3b91 !important;
+                margin: 0 !important;
             }
 
             .cr-actions {
                 display: none !important;
             }
+
+            /* CONTENT */
+
+            .cr-content {
+                padding: 15px !important;
+            }
+
+            /* INFORMATION */
+
+            .cr-info-card {
+                display: grid !important;
+                grid-template-columns: repeat(3, 1fr) !important;
+                gap: 15px !important;
+                padding: 15px !important;
+                margin-bottom: 18px !important;
+                border: 1px solid #cfd8ea !important;
+            }
+
+            .cr-info-card > div:not(:last-child) {
+                border-right: 1px solid #dee2e6 !important;
+                padding-right: 12px !important;
+            }
+
+            .cr-info-item {
+                display: flex !important;
+                gap: 8px !important;
+                margin-bottom: 11px !important;
+                font-size: 12px !important;
+            }
+
+            .cr-info-item strong {
+                min-width: 115px !important;
+            }
+
+            /* MAIN GRID */
+
+            .cr-main-grid {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr !important;
+                gap: 15px !important;
+                align-items: start !important;
+            }
+
+            .cr-column {
+                min-width: 0 !important;
+                width: 100% !important;
+            }
+
+            /* SUMMARY */
+
+            .cr-summary-grid {
+                display: grid !important;
+                grid-template-columns: repeat(5, 1fr) !important;
+                gap: 12px !important;
+            }
+
+            /* TWO GRID */
+
+            .cr-two-grid {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr !important;
+                gap: 12px !important;
+            }
+
+            /* TABLE */
+
+            .cr-table-wrap {
+                width: 100% !important;
+                overflow: visible !important;
+            }
+
+            .cr-table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                table-layout: auto !important;
+            }
+
+            .cr-table th {
+                background: #f1f5fc !important;
+                color: #12285d !important;
+                font-size: 10px !important;
+                padding: 7px 6px !important;
+                border: 1px solid #d8e0f0 !important;
+                text-align: left !important;
+            }
+
+            .cr-table td {
+                font-size: 10px !important;
+                padding: 7px 6px !important;
+                border: 1px solid #d8e0f0 !important;
+                vertical-align: middle !important;
+                overflow-wrap: anywhere !important;
+            }
+
+            .cr-table tbody tr:nth-child(even) {
+                background: #fafcff !important;
+            }
+
+            /* SECTION TITLE */
+
+            .cr-section-title {
+                background: #0b3b91 !important;
+                color: #ffffff !important;
+                padding: 10px 12px !important;
+                font-size: 12px !important;
+                font-weight: 700 !important;
+            }
+
+            .cr-section-number {
+                background: #ffffff !important;
+                color: #0b3b91 !important;
+            }
+
+            /* CARDS */
+
+            .cr-card {
+                background: #ffffff !important;
+                border: 1px solid #cfd8ea !important;
+                border-radius: 5px !important;
+                overflow: visible !important;
+                margin-bottom: 15px !important;
+                break-inside: auto !important;
+                page-break-inside: auto !important;
+            }
+
+            .cr-card tr {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+
+            .cr-section-title {
+                break-after: avoid !important;
+                page-break-after: avoid !important;
+            }
+
+            /* BADGES */
+
+            .cr-badge {
+                display: inline-block !important;
+                padding: 4px 8px !important;
+                font-size: 9px !important;
+                white-space: nowrap !important;
+            }
+
+            .cr-badge.success {
+                background: #e6f8eb !important;
+                color: #15943a !important;
+                border: 1px solid #28a745 !important;
+            }
+
+            .cr-badge.danger {
+                background: #ffe8e8 !important;
+                color: #dc3545 !important;
+                border: 1px solid #dc3545 !important;
+            }
+
+            .cr-badge.info {
+                background: #e6f3ff !important;
+                color: #1456db !important;
+                border: 1px solid #8abaff !important;
+            }
+
+            .cr-badge.secondary {
+                background: #f0f0f0 !important;
+                color: #666 !important;
+                border: 1px solid #ccc !important;
+            }
+
+            /* TRACEABILITY */
+
+            .cr-trace-item {
+                display: flex !important;
+                align-items: center !important;
+            }
+
+            /* BOTTOM GRID */
+
+            .cr-bottom-grid {
+                display: grid !important;
+                grid-template-columns: 1.4fr 1fr !important;
+                gap: 15px !important;
+            }
+
+            .cr-attachment-grid {
+                display: grid !important;
+                grid-template-columns: repeat(3, 1fr) !important;
+            }
+
+            /* APPROVAL */
+
+            .cr-approval-grid {
+                display: grid !important;
+                grid-template-columns: repeat(4, 1fr) !important;
+            }
+
+            .cr-approval-item {
+                min-height: 150px !important;
+                border-right: 1px solid #dbe2f0 !important;
+            }
+
+            /* FOOTER */
+
+            .cr-footer {
+                display: flex !important;
+                justify-content: space-between !important;
+                flex-wrap: wrap !important;
+                gap: 15px !important;
+                background: #0b3b91 !important;
+                color: #ffffff !important;
+                padding: 13px 20px !important;
+                font-size: 10px !important;
+            }
+
+            /* HIDE BUTTONS */
 
             .cr-save-button,
             .cr-checkbox,
@@ -881,71 +1138,18 @@
                 display: none !important;
             }
 
-            .cr-content {
-                padding: 10px;
-            }
-
-            .cr-main-grid {
-                grid-template-columns: 1fr 1fr;
-                gap: 10px;
-            }
-
-            .cr-two-grid {
-                grid-template-columns: 1fr 1fr;
-            }
-
-            .cr-bottom-grid {
-                grid-template-columns: 1.4fr 1fr;
-            }
-
-            .cr-card {
-                break-inside: avoid;
-            }
-
-            .cr-table th,
-            .cr-table td {
-                font-size: 9px;
-                padding: 5px;
-            }
-
-            .cr-section-title {
-                font-size: 10px;
-            }
-
-            .cr-info-item {
-                font-size: 9px;
-            }
-
-            .cr-info-item strong {
-                min-width: 90px;
-            }
-
-            .cr-header {
-                grid-template-columns: 1fr 2fr 1fr;
-            }
-
-            .cr-heading h1 {
-                font-size: 20px;
-            }
-
-            .cr-summary-grid {
-                grid-template-columns: repeat(5, 1fr);
-            }
-
-            .cr-approval-grid {
-                grid-template-columns: repeat(4, 1fr);
-            }
-
-            .cr-footer {
-                background: #0b3b91 !important;
-                color: #fff !important;
+            button,
+            input[type="submit"] {
+                display: none !important;
             }
 
             a {
-                color: inherit;
-                text-decoration: none;
+                color: inherit !important;
+                text-decoration: none !important;
             }
+
         }
+
     </style>
 </head>
 
@@ -1033,7 +1237,7 @@
 
                 <p class="cr-info-item">
                     <strong>Product Name</strong>
-                    <span>{{ $report->product_name ?? $report->grade_name ?? '—' }}</span>
+                    <span>{{ $report->product_name ?? '' }}</span>
                 </p>
 
                 <p class="cr-info-item">

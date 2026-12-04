@@ -17,6 +17,7 @@
     $usersActive = request()->routeIs('users.*');
     $ordersActive = request()->routeIs('saleOrders*', 'purchase*');
 @endphp
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
 <aside class="sidebar-vertical" id="sidebarVertical">
     <div class="sidebar-brand-box">
@@ -209,6 +210,24 @@
                         <i class="fa-solid fa-truck nav-icon"></i>
                         <span>Vehicle History</span>
                     </a>
+                </li>
+
+                 <li class="sidebar-item">
+                    <a href="{{ route('pendingOrders') }}" class="sidebar-link {{ request()->routeIs('pendingOrders*') ? 'active' : '' }}">
+                        <i class="fa-solid fa-truck nav-icon"></i>
+                        <span>Client Wise Pending Orders</span>
+                    </a>
+                </li>
+
+
+                <li class="sidebar-item">
+                    <a href="#ordersCollapse" class="sidebar-link {{ $ordersActive ? 'active' : '' }}" data-bs-toggle="collapse" data-bs-target="#ordersCollapse" role="button" aria-expanded="{{ $ordersActive ? 'true' : 'false' }}" aria-controls="ordersCollapse"><i class="fa-solid fa-cart-shopping nav-icon"></i><span>Vouchers</span><i class="fa-solid fa-chevron-down submenu-arrow"></i></a>
+                    <div class="collapse {{ $ordersActive ? 'show' : '' }}" id="ordersCollapse">
+                        <ul class="sidebar-submenu-list">
+                            <li class="submenu-item"><a href="{{ route('vouchers_list') }}" class="submenu-link {{ request()->routeIs('vouchers_list*') ? 'active' : '' }}"><span class="submenu-dot"></span><span>Vouchers List</span></a></li>
+                            <li class="submenu-item"><a href="{{ route('vouchers_ledger') }}" class="submenu-link {{ request()->routeIs('vouchers_ledger*') ? 'active' : '' }}"><span class="submenu-dot"></span><span>Vouchers Ledger</span></a></li>
+                        </ul>
+                    </div>
                 </li>
 
                 <li class="sidebar-item">
