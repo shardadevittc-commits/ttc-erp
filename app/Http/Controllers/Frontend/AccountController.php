@@ -261,7 +261,7 @@ class AccountController extends Controller
 
             return $dispatchTons * $netRate;
         });
-
+// pr($gate->toArray()); die;
         return view('accounts.addInVoice', compact(
             'gate',
             'invoice',
@@ -329,6 +329,7 @@ class AccountController extends Controller
 
     public function storeInvoice(Request $request)
     {
+        // pr($request->toArray()); die;
         $validated = $request->validate([
             'gate_id' => ['required', 'integer', 'exists:gate_and_gaadi,id'],
             'billed_to' => ['nullable', 'string', 'max:255'],
