@@ -4,6 +4,8 @@ use App\Http\Controllers\DashboardController;
 
 // Admin
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+Route::get('/dashboard/order-notifications', [DashboardController::class, 'orderNotifications'])
+    ->name('dashboard.order-notifications');
 
 // Sale
 Route::get('/sale/dashboard', [DashboardController::class, 'sale'])

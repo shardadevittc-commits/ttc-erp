@@ -14,6 +14,7 @@ use App\Models\Size;
 use App\Models\State;
 use App\Models\Branch;
 use App\Repositories\SaleOrderRepository;
+use App\Services\OrderNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
@@ -26,8 +27,12 @@ class SaleOrderController extends Controller
     {
     }
 
-    public function index(Request $request)
+    public function index(Request $request, OrderNotificationService $orderNotifications)
     {
+        if (!$request->ajax()) {
+            $orderNotifications->markViewed((int) $request->user()->getAuthIdentifier(), 'sale');
+        }
+
         $listing = $this->saleOrderRepository->listing($request);
         // pr($listing->toArray()); die;
         if ($request->ajax()) {

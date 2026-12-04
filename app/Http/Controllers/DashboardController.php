@@ -16,17 +16,19 @@ use App\Models\SaleOrderItem;
 use App\Models\ScrapDispatch;
 use App\Models\WorkOrderLoss;
 use App\Models\PurchaseOrderitemReceiving;
+use App\Services\OrderNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Http\JsonResponse;
 class DashboardController extends Controller
 {
     /**
      * Display the main ERP dashboard.
      */
-    public function index(Request $request)
+    public function index(Request $request, OrderNotificationService $orderNotifications)
     {
         $filterRules = [
             'period' => ['nullable', 'in:today,week,month,year,custom'],
@@ -404,6 +406,8 @@ class DashboardController extends Controller
         |--------------------------------------------------------------------------
         */
 
+        $orderNotificationCounts = $orderNotifications->unreadCounts((int) $user->getAuthIdentifier());
+
         return view('dashboard.index', compact(
             'user',
             'stats',
@@ -422,8 +426,16 @@ class DashboardController extends Controller
             'topBuyers',
             'topSuppliers',
             'topSaleProducts',
-            'topUnderrateProducts'
+            'topUnderrateProducts',
+            'orderNotificationCounts'
         ));
+    }
+
+    public function orderNotifications(Request $request, OrderNotificationService $orderNotifications): JsonResponse
+    {
+        return response()->json(
+            $orderNotifications->unreadCounts((int) $request->user()->getAuthIdentifier())
+        );
     }
 
     private function dashboardDateRange(?string $period, ?string $from = null, ?string $to = null): array
