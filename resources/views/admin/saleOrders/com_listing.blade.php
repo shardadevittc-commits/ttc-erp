@@ -283,6 +283,7 @@
                         <th>Customer</th>
                         <th>PO No.</th>
                         <th>SO No.</th>
+                        <th>Product Name</th>
                         <th>Material Send For Work</th>
                         <th>Grade</th>
                         <th>Size</th>
@@ -312,6 +313,10 @@
 
                         <td>
                             {{ $report->sale_order_id ?? 'N/A' }}
+                        </td>
+
+                        <td>
+                            {{ $report->product_name ?? 'N/A' }}
                         </td>
 
                         <td>

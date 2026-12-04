@@ -162,7 +162,7 @@ class PurchaseController extends Controller
                 }
             }
             //echo"<pre>";print_r($products);die;
-            return view('admin.purchases.add', compact('purchaseOrder', 'customers', 'sizes', 'units', 'grade', 'products', 'saleOrders', 'payType', 'payTypeUnit'));
+            return view('admin.purchases.add', compact('purchaseOrder', 'customers', 'sizes', 'units', 'grades', 'products', 'saleOrders', 'payType', 'payTypeUnit'));
         }
 
         // =========================================

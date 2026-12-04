@@ -31,5 +31,18 @@ Route::post('/compliance-report/{id}/packaging-compliance', [SaleOrderController
 
 Route::get('/compliance-report/{id}', [SaleOrderController::class, 'viewReport'])->name('saleOrders.report.view');
 
+Route::get('/pendingOrders', [SaleOrderController::class, 'pendingOrders'])->name('pendingOrders');
+
+Route::get('vouchers_add', [SaleOrderController::class, 'vouchers_add'])->name('vouchers_add');
+
+Route::post('vouchers_store', [SaleOrderController::class, 'vouchers_store'])->name('vouchers_store');
+
+Route::get('get-party-pos', [SaleOrderController::class, 'getPartyPos'])->name('get_party_pos');
+
+Route::get('vouchers_list', [SaleOrderController::class, 'vouchers_list'])->name('vouchers_list');
+
+Route::delete('/vouchers-delete/{id}', [SaleOrderController::class, 'vouchers_delete'])->name('vouchers_delete');
+
+Route::get('vouchers_ledger', [SaleOrderController::class, 'vouchers_ledger'])->name('vouchers_ledger');
 Route::match(['get','post'],'/size-wise-listing', [SaleOrderController::class, 'sizeWiseindex'])
     ->name('sizeWiseindex');
