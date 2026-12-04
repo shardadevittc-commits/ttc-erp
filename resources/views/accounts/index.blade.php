@@ -22,7 +22,7 @@
     <div class="card">
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-                <h5 class="mb-0">Dispatch Material Details</h5>
+                <h5 class="mb-0">Dispatch Material Details dfgdfghdgh</h5>
                 <small class="text-muted">{{ $listing->total() }} vehicles</small>
             </div>
 

@@ -240,26 +240,26 @@
                                     <div class="col-md-6 mt-3">
                                         <div class="fheading">Raw Material</div>
                                         <div class="row">
-                                        <div class="col-md-6 mt-3">
-                                            <label class="col-form-label text-danger"> <b> RM Size (Purchase) </b></label>
-                                            <div class="input-group mb-3">
-                                            <input type="text" class="form-control" value="{{ $saleOrderItem->size->size_name }}" name="rm_size" readonly>
-                                            <select class="form-select" name="rm_size_unit" style="max-width:100px;">
-                                                <option value="MM">MM</option>
-                                                <option value="THOU">THOU</option>
-                                            </select>
+                                            <div class="col-md-6 mt-3">
+                                                <label class="col-form-label text-danger"> <b> RM Size (Purchase) </b></label>
+                                                <div class="input-group mb-3">
+                                                <input type="text" class="form-control" value="{{ $saleOrderItem->size->size_name }}" name="rm_size" readonly>
+                                                <select class="form-select" name="rm_size_unit" style="max-width:100px;">
+                                                    <option value="MM" @selected(old('rm_size_unit', $saleOrderItem->size_unit) === 'MM')>MM</option>
+                                                    <option value="THOU" @selected(old('rm_size_unit', $saleOrderItem->size_unit) === 'THOU')>THOU</option>
+                                                </select>
+                                                </div>
                                             </div>
-                                        </div>
-                                        <div class="col-md-6 mt-3">
-                                            <label class="col-form-label">Observed Size</label>
-                                            <div class="input-group mb-3">
-                                            <input type="text" name="rm_observed_size" class="form-control">
-                                            <select class="form-select" name="rm_observed_unit" style="max-width:100px;">
-                                                <option value="MM">MM</option>
-                                                <option value="THOU">THOU</option>
-                                            </select>
+                                            <div class="col-md-6 mt-3">
+                                                <label class="col-form-label">Observed Size</label>
+                                                <div class="input-group mb-3">
+                                                <input type="text" name="rm_observed_size" class="form-control" value="{{ old('rm_observed_size', $workOrder->rm_observed_size) }}">
+                                                <select class="form-select" name="rm_observed_unit" style="max-width:100px;">
+                                                    <option value="MM" @selected(old('rm_observed_unit', $workOrder->rm_observed_unit) === 'MM')>MM</option>
+                                                    <option value="THOU" @selected(old('rm_observed_unit', $workOrder->rm_observed_unit) === 'THOU')>THOU</option>
+                                                </select>
+                                                </div>
                                             </div>
-                                        </div>
                                         </div>
                                     </div>
 
@@ -276,13 +276,14 @@
                                             </select>
                                             </div>
                                         </div>
+
                                         <div class="col-md-6 mt-3">
                                             <label class="col-form-label">Observed Size</label>
                                             <div class="input-group mb-3">
-                                            <input type="text" class="form-control" name="fs_observed_size" value="{{ $workOrder->fs_observed_size ?? '' }}">
+                                            <input type="text" class="form-control" name="fs_observed_size" value="{{ old('fs_observed_size', $workOrder->fs_observed_size) }}">
                                             <select class="form-select" name="fs_observed_unit" style="max-width:100px;">
-                                                <option value="MM" {{ $workOrder->fs_observed_unit == 'MM' ? 'selected' : 'selected' }}>MM</option>
-                                                <option value="THOU" {{ $workOrder->fs_observed_unit == 'THOU' ? 'selected' : 'selected' }}>THOU</option>
+                                                <option value="MM" @selected(old('fs_observed_unit', $workOrder->fs_observed_unit) === 'MM')>MM</option>
+                                                <option value="THOU" @selected(old('fs_observed_unit', $workOrder->fs_observed_unit) === 'THOU')>THOU</option>
                                             </select>
                                             </div>
                                         </div>
