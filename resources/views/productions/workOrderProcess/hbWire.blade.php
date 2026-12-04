@@ -167,10 +167,10 @@
                                     </div>
                                         {{-- pr($saleOrderItem->toArray()); --}}
                                     @php
-                                       $finishedMaterial = !empty($workOrder->material_send_for_work) ? _rz(($workOrder->material_send_for_work * 1000) - ($totalNonRecScrap ?? 0)): '0:00 Kgs';
+                                       /* $finishedMaterial = !empty($workOrder->material_send_for_work) ? _rz(($workOrder->material_send_for_work * 1000) - ($totalNonRecScrap ?? 0)): '0:00 Kgs';
                                        $finishedqty = !empty($workOrder->material_send_for_work) ? _rz(($workOrder->material_send_for_work * 1000) - (($totalNonRecScrap ?? 0) + ($totalRecScrap ?? 0))) : '0:00 Kgs';
+                                       $fsBundleUnit = $saleOrderItem->fs_bundle_unit == 1 ? 'KG' : 'Tons';
                                        $fullBundle = $finishedMaterial / $saleOrderItem->fs_bundle_weight;
-
 
                                         $fullBundles = (int) floor($finishedMaterial / $saleOrderItem->fs_bundle_weight);
                                         $remainingWeight = fmod($finishedMaterial, $saleOrderItem->fs_bundle_weight);
@@ -181,6 +181,38 @@
                                                 "count" => $fullBundles
                                             ]
                                         ];
+
+                                        if ($remainingWeight > 0) {
+                                            $bundleData[] = [
+                                                "bundleWeight" => $remainingWeight,
+                                                "count" => 1
+                                            ];
+                                        }
+
+                                        $loose_bundle_count = json_encode($bundleData); */
+
+                                        $finishedMaterial = !empty($workOrder->material_send_for_work) ? _rz(($workOrder->material_send_for_work * 1000) - ($totalNonRecScrap ?? 0)): '0:00 Kgs';
+                                        $finishedqty = !empty($workOrder->material_send_for_work) ? _rz(($workOrder->material_send_for_work * 1000) - (($totalNonRecScrap ?? 0) + ($totalRecScrap ?? 0))) : '0:00 Kgs';
+                                        $fsBundleUnit = $saleOrderItem->fs_bundle_unit == 1 ? 'KG' : 'Tons';
+
+                                        // Convert bundle weight into KG if unit is Tons
+                                        $bundleWeight = $saleOrderItem->fs_bundle_unit == 2 ? ($saleOrderItem->fs_bundle_weight * 1000) : $saleOrderItem->fs_bundle_weight;
+
+                                        // Calculate bundles
+                                        $fullBundle = $bundleWeight > 0 ? $finishedMaterial / $bundleWeight : 0;
+
+                                        $fullBundles = $bundleWeight > 0 ? (int) floor($finishedMaterial / $bundleWeight) : 0;
+
+                                        $remainingWeight = $bundleWeight > 0 ? fmod($finishedMaterial, $bundleWeight) : 0;
+
+                                        $bundleData = [];
+
+                                        if ($fullBundles > 0) {
+                                            $bundleData[] = [
+                                                "bundleWeight" => $bundleWeight,
+                                                "count" => $fullBundles
+                                            ];
+                                        }
 
                                         if ($remainingWeight > 0) {
                                             $bundleData[] = [

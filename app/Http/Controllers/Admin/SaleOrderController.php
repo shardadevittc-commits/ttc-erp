@@ -17,6 +17,8 @@ use App\Repositories\SaleOrderRepository;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Carbon\Carbon;
 
 class SaleOrderController extends Controller
 {
@@ -249,6 +251,7 @@ class SaleOrderController extends Controller
             ->leftJoin('sizes as s', 's.id', '=', 'wop.size_id')
             ->leftJoin('sale_orders as so', 'so.id', '=', 'wop.sale_order_id')
             ->leftJoin('sale_order_items as soi', 'soi.sale_order_id', '=', 'wop.sale_order_id')
+            ->leftJoin('products as p', 'p.id', '=', 'soi.product_id')
             ->leftJoin('customers as c', 'c.id', '=', 'so.customer_id')
             ->select(
                 'wop.id',
@@ -262,6 +265,7 @@ class SaleOrderController extends Controller
                 's.size_name',
                 'so.customer_id',
                 'soi.status',
+                'p.product_name',
                 'c.company_name'
             );
 
@@ -503,7 +507,7 @@ class SaleOrderController extends Controller
                 'size',
                 'createdBy',
             ])
-            
+
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = $request->search;
 

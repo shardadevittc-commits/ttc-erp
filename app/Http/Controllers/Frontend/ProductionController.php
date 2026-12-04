@@ -850,7 +850,6 @@ class ProductionController extends Controller
     {
         $finalOperation = 2;
         abort_unless($operation >= 1 && $operation <= $finalOperation, 404);
-
         // Validation
         $validated = match ($operation) {
             1 => $request->validate([
@@ -896,6 +895,7 @@ class ProductionController extends Controller
                         // Checkbox select ho to 1, warna 2
                         $lockedWorkOrder->acid_pickling = isset($validated['acid_pickling']) ? 1 : 2;
                         $lockedWorkOrder->phosphating   = isset($validated['phosphating']) ? 1 : 2;
+                        $lockedWorkOrder->acid_remarks   = isset($validated['acid_remarks']) ? 1 : 2;
                     break;
                 case 2:
                         $lockedWorkOrder->fs_observed_size  = $validated['fs_observed_size'];
