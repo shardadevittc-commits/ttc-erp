@@ -44,3 +44,5 @@ Route::get('vouchers_list', [SaleOrderController::class, 'vouchers_list'])->name
 Route::delete('/vouchers-delete/{id}', [SaleOrderController::class, 'vouchers_delete'])->name('vouchers_delete');
 
 Route::get('vouchers_ledger', [SaleOrderController::class, 'vouchers_ledger'])->name('vouchers_ledger');
+Route::match(['get','post'],'/size-wise-listing', [SaleOrderController::class, 'sizeWiseindex'])
+    ->name('sizeWiseindex');

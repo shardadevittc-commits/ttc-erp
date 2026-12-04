@@ -589,6 +589,10 @@ class AccountController extends Controller
         try {
             if ($request->hasFile('weight_slip')) {
                 $storedSlip = $request->file('weight_slip')->store('scrap-dispatch/weight-slips', 'public');
+
+                if (! $storedSlip) {
+                    throw new \RuntimeException('Unable to store the weight slip.');
+                }
             }
 
             DB::transaction(function () use (
@@ -600,17 +604,20 @@ class AccountController extends Controller
                 $miscAmount,
                 $finalAmount
             ) {
-                $usedVehicleIds = ScrapDispatch::query()
-                    ->pluck('vehicle_id')
-                    ->toArray();
-
-                $vehicles = GateAndGaadi::query()
+                $vehicle = GateAndGaadi::query()
+                    ->whereKey((int) $validated['vehicle_id'])
                     ->where('formlist', 'Scrap Vehicle')
-                    ->whereNotIn('id', $usedVehicleIds)
-                    ->get();
+                    ->whereNotNull('truckno')
+                    ->lockForUpdate()
+                    ->first();
 
-                $customer = Customer::query()
-                    ->findOrFail((int) $vehicle->cust_id);
+                if (! $vehicle) {
+                    throw ValidationException::withMessages([
+                        'vehicle_id' => 'Select an available scrap vehicle.',
+                    ]);
+                }
+
+                $customer = Customer::query()->findOrFail((int) $vehicle->cust_id);
 
                 $stock = ScrapTotal::query()
                     ->orderBy('id')
@@ -638,6 +645,12 @@ class AccountController extends Controller
                 if (ScrapDispatch::query()->where('submission_token', $validated['submission_token'])->exists()) {
                     throw ValidationException::withMessages([
                         'submission_token' => 'This scrap dispatch has already been submitted.',
+                    ]);
+                }
+
+                if (ScrapDispatch::query()->where('vehicle_id', $vehicle->id)->exists()) {
+                    throw ValidationException::withMessages([
+                        'vehicle_id' => 'This vehicle has already been used for a scrap dispatch.',
                     ]);
                 }
 
@@ -682,8 +695,8 @@ class AccountController extends Controller
                     }
                 }
 
-                $stock->save();
                 ScrapDispatch::query()->create($dispatchData);
+                $stock->save();
             });
         } catch (ValidationException $exception) {
             if ($storedSlip) {
@@ -715,7 +728,7 @@ class AccountController extends Controller
 
     public function scrapDispatchHistory(Request $request)
     {
-        $this->authorizeScrapDispatch();
+        // $this->authorizeScrapDispatch();
 
         $validated = $request->validate([
             'date_from' => ['nullable', 'date'],
@@ -757,7 +770,7 @@ class AccountController extends Controller
 
     public function scrapDispatchInvoice(ScrapDispatch $scrapDispatch)
     {
-        $this->authorizeScrapDispatch();
+        // $this->authorizeScrapDispatch();
 
         abort_if(blank($scrapDispatch->invoice_no), 404);
 

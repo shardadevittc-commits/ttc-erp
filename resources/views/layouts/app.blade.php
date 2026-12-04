@@ -33,9 +33,9 @@
     <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
     {{-- <link rel="stylesheet" href="{{ asset('css/admin-sale-order.css') }}"> --}}
     <link rel="stylesheet" href="{{ asset('css/admin-listing.css') }}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap" rel="stylesheet">
 
     <!-- Chart.js for Dash UI Style Analytics -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -224,6 +224,7 @@
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
     <script src="{{ asset('js/custom.js') }}"></script>
+    <script src="{{ asset('js/chart.js') }}"></script>
     <script src="{{ asset('js/admin-listing.js') }}"></script>
     @stack('scripts')
 </body>

@@ -157,7 +157,7 @@ class PurchaseController extends Controller
                 }
             }
             //echo"<pre>";print_r($products);die;
-            return view('admin.purchases.add', compact('purchaseOrder', 'customers', 'sizes', 'units', 'grades', 'products', 'saleOrders', 'payType', 'payTypeUnit'));
+            return view('admin.purchases.add', compact('purchaseOrder', 'customers', 'sizes', 'units', 'grade', 'products', 'saleOrders', 'payType', 'payTypeUnit'));
         }
 
         // =========================================
@@ -367,7 +367,7 @@ class PurchaseController extends Controller
         $brands   = Brand::query()->where('status', 1)->select(['id', 'brand_name','created_at'])->get();
         $grades   = Grade::query()->where('status', 1)->select(['id', 'grade_name', 'created_at'])->get();
         //echo"<pre>";print_r($listing->toArray());die;
-        return view('admin.rawMaterials.index', compact('listing','products','sizes','brands', 'grades'));
+        return view('admin.rawMaterials.index', compact('listing','products','sizes','brands', 'grade'));
     }
 
     public function indexFM(Request $request)
@@ -376,7 +376,7 @@ class PurchaseController extends Controller
             ->join('sale_orders as so', 'wop.sale_order_id', '=', 'so.id')
             ->join('sale_order_items as soi', 'so.id', '=', 'soi.sale_order_id')
 
-            ->leftJoin('grades as g', 'soi.grade_id', '=', 'g.id')
+            ->leftJoin('grade as g', 'soi.grade_id', '=', 'g.id')
             ->leftJoin('products as p', 'soi.product_id', '=', 'p.id')
             ->leftJoin('sizes as s', 'soi.size_id', '=', 's.id')
             ->leftJoin('customers as c', 'so.customer_id', '=', 'c.id')
